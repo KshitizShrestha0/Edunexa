@@ -1,0 +1,56 @@
+﻿import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
+
+import authRoutes from "./modules/auth/auth.routes.js";
+import userRoutes from "./modules/users/user.routes.js";
+import timetableRoutes from "./modules/timetable/timetable.routes.js";
+import taskRoutes from "./modules/tasks/task.routes.js";
+import examRoutes from "./modules/exams/exam.routes.js";
+import assignmentRoutes from "./modules/assignments/assignment.routes.js";
+import noteRoutes from "./modules/notes/note.routes.js";
+import notificationRoutes from "./modules/notifications/notification.routes.js";
+import questionRoutes from "./modules/community/question.routes.js";
+import answerRoutes from "./modules/community/answer.routes.js";
+import portfolioRoutes from "./modules/portfolio/portfolio.routes.js";
+import teacherRoutes from "./modules/teacher/teacher.routes.js";
+import assignmentUploadRoutes from "./modules/assignments/upload.routes.js";
+import aiRoutes from "./modules/ai/ai.routes.js";
+
+const app = express();
+
+app.use(helmet());
+
+app.use(cors({
+  origin: process.env.CLIENT_URL || "http://localhost:5173",
+  credentials: true
+}));
+
+app.use(express.json({ limit: "60kb" }));
+app.use(cookieParser());
+
+app.get("/", (req, res) => {
+  res.json({ success: true, message: "Welcome to Edunexa API" });
+});
+
+app.get("/api/v1/health", (req, res) => {
+  res.json({ success: true, message: "Edunexa server is running" });
+});
+
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/timetable", timetableRoutes);
+app.use("/api/v1/tasks", taskRoutes);
+app.use("/api/v1/exams", examRoutes);
+app.use("/api/v1/assignments", assignmentRoutes);
+app.use("/api/v1/notes", noteRoutes);
+app.use("/api/v1/notifications", notificationRoutes);
+app.use("/api/v1/community", answerRoutes);
+app.use("/api/v1/community/questions", questionRoutes);
+app.use("/api/v1/portfolio", portfolioRoutes);
+app.use("/api/v1/teacher", teacherRoutes);
+app.use("/api/v1/assignments/upload", assignmentUploadRoutes);
+app.use("/api/v1/ai", aiRoutes);
+
+export default app;
