@@ -29,7 +29,6 @@ export const uploadFile = (file, folder = "edunexa") => {
         }
 
         resolve({
-          url: result.secure_url,
           publicId: result.public_id,
           name: file.originalname,
           mimeType: file.mimetype,
@@ -45,15 +44,22 @@ export const uploadFile = (file, folder = "edunexa") => {
   });
 };
 
-// Generate a temporary signed download URL
+// Generate temporary signed download URL
 export const generatePrivateDownloadUrl = ({
   publicId,
   format,
   resourceType = "raw",
   expiresInSeconds = 300
 }) => {
-  if (!publicId || !format) {
-    throw new Error("Public ID and file format are required.");
+  if (
+    !publicId ||
+    !format ||
+    !["image", "raw"].includes(resourceType) ||
+    !Number.isInteger(expiresInSeconds) ||
+    expiresInSeconds < 1 ||
+    expiresInSeconds > 300
+  ) {
+    throw new Error("Invalid private download details.");
   }
 
   const expiresAt =

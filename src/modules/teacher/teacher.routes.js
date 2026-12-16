@@ -16,6 +16,31 @@ const router = Router();
 router.use(authenticate);
 router.use(authorize("teacher", "admin"));
 
+const sanitizeAttachments = (attachments = []) =>
+  attachments.map((attachment) => {
+    const item = attachment.toObject
+      ? attachment.toObject()
+      : { ...attachment };
+
+    delete item.url;
+    return item;
+  });
+
+const sanitizeSubmission = (submission) => {
+  const data = submission.toObject
+    ? submission.toObject()
+    : { ...submission };
+
+  data.attachments = sanitizeAttachments(data.attachments);
+
+  data.attempts = (data.attempts || []).map((attempt) => ({
+    ...attempt,
+    attachments: sanitizeAttachments(attempt.attachments)
+  }));
+
+  return data;
+};
+
 // Teacher Dashboard
 router.get("/dashboard", async (req, res) => {
   try {
@@ -137,7 +162,7 @@ router.get("/submissions", async (req, res) => {
     return res.status(200).json({
       success: true,
       total: submissions.length,
-      submissions
+      submissions: submissions.map(sanitizeSubmission)
     });
   } catch (error) {
     console.error("Fetch submissions error:", error);
@@ -169,11 +194,10 @@ router.get(
         });
       }
 
-      // Only the assigned teacher can access this submission
       const submission = await Submission.findOne({
         _id: id,
         teacher: req.user.userId
-      }).select("attachments");
+      }).select("attachments student");
 
       if (!submission) {
         return res.status(404).json({
@@ -182,8 +206,7 @@ router.get(
         });
       }
 
-      const attachmentIndex = Number(index);
-      const attachment = submission.attachments[attachmentIndex];
+      const attachment = submission.attachments[Number(index)];
 
       if (!attachment) {
         return res.status(404).json({
@@ -192,7 +215,6 @@ router.get(
         });
       }
 
-      // Do not generate signed URLs for old public uploads
       if (attachment.deliveryType !== "authenticated") {
         return res.status(409).json({
           success: false,
@@ -200,14 +222,18 @@ router.get(
         });
       }
 
+      const expectedFolder =
+        `edunexa/assignments/${submission.student}/`;
+
       if (
         !attachment.publicId ||
+        !attachment.publicId.startsWith(expectedFolder) ||
         !attachment.format ||
         !["image", "raw"].includes(attachment.resourceType)
       ) {
         return res.status(400).json({
           success: false,
-          message: "Attachment metadata is incomplete."
+          message: "Attachment metadata is incomplete or invalid."
         });
       }
 
@@ -226,7 +252,6 @@ router.get(
       });
     } catch (error) {
       console.error("Attachment download URL error:", error);
-
       return res.status(500).json({
         success: false,
         message: "Failed to generate download URL."
@@ -331,7 +356,7 @@ router.patch("/submissions/:id/review", async (req, res) => {
     return res.status(200).json({
       success: true,
       message: "Submission reviewed successfully.",
-      data: submission
+      data: sanitizeSubmission(submission)
     });
   } catch (error) {
     console.error("Review submission error:", error);

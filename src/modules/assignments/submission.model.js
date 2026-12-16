@@ -9,30 +9,26 @@ const attachmentSchema = new mongoose.Schema(
       maxlength: 255,
       required: true
     },
-    url: {
+    publicId: {
       type: String,
       trim: true,
       required: true
     },
-    publicId: {
-      type: String,
-      trim: true,
-      default: ""
-    },
     resourceType: {
       type: String,
-      enum: ["image", "video", "raw", "auto"],
-      default: "image"
+      enum: ["image", "raw"],
+      required: true
     },
     deliveryType: {
       type: String,
-      enum: ["upload", "private", "authenticated"],
-      default: "upload"
+      enum: ["authenticated"],
+      default: "authenticated",
+      required: true
     },
     format: {
       type: String,
       trim: true,
-      default: ""
+      required: true
     },
     mimeType: {
       type: String,
@@ -41,7 +37,7 @@ const attachmentSchema = new mongoose.Schema(
     },
     size: {
       type: Number,
-      min: 0,
+      min: 1,
       required: true
     }
   },

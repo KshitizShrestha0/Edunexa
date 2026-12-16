@@ -84,6 +84,7 @@ app.use("/api/v1/expenses", expenseRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
+  // CSRF error
   if (
     err.code === "EBADCSRFTOKEN" ||
     err.message === "invalid csrf token"
@@ -91,6 +92,39 @@ app.use((err, req, res, next) => {
     return res.status(403).json({
       success: false,
       message: "Invalid CSRF token"
+    });
+  }
+
+  // Multer file upload errors
+  if (err.name === "MulterError") {
+    if (err.code === "LIMIT_FILE_COUNT") {
+      return res.status(400).json({
+        success: false,
+        message: "You can upload a maximum of 5 files."
+      });
+    }
+
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return res.status(400).json({
+        success: false,
+        message: "Each file must be 10 MB or smaller."
+      });
+    }
+
+    return res.status(400).json({
+      success: false,
+      message: "File upload validation failed."
+    });
+  }
+
+  // File type validation errors
+  if (
+    err.message === "Only PDF, JPG, PNG and WEBP files are allowed." ||
+    err.message === "Unsupported file MIME type."
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: err.message
     });
   }
 

@@ -6,6 +6,9 @@ import User from "../users/user.model.js";
 import { authenticate } from "../../middleware/authenticate.js";
 import createNotification from "../notifications/notification.service.js";
 import Submission from "./submission.model.js";
+import {
+  generatePrivateDownloadUrl
+} from "../../services/fileUpload.service.js";
 
 const router = Router();
 
@@ -19,6 +22,26 @@ const validDate = (value) =>
   !Number.isNaN(Date.parse(`${value}T00:00:00.000Z`)) &&
   new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value;
 
+// Remove legacy permanent URLs from submission responses
+const sanitizeSubmission = (submission) => {
+  const data = submission.toObject();
+
+  const sanitizeAttachments = (attachments = []) =>
+    attachments.map((attachment) => {
+      const { url, ...safeAttachment } = attachment;
+      return safeAttachment;
+    });
+
+  data.attachments = sanitizeAttachments(data.attachments);
+
+  data.attempts = (data.attempts || []).map((attempt) => ({
+    ...attempt,
+    attachments: sanitizeAttachments(attempt.attachments)
+  }));
+
+  return data;
+};
+
 // Validate authenticated Cloudinary attachments
 const validAttachments = (attachments, userId) => {
   const allowedTypes = [
@@ -28,13 +51,13 @@ const validAttachments = (attachments, userId) => {
     "image/webp"
   ];
 
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-
   return (
     Array.isArray(attachments) &&
     attachments.length <= 5 &&
     attachments.every((file) => {
-      if (!file || typeof file !== "object") return false;
+      if (!file || typeof file !== "object" || Array.isArray(file)) {
+        return false;
+      }
 
       if (
         typeof file.name !== "string" ||
@@ -43,9 +66,8 @@ const validAttachments = (attachments, userId) => {
       ) return false;
 
       if (
-        typeof file.url !== "string" ||
         typeof file.publicId !== "string" ||
-        !file.publicId ||
+        !file.publicId.trim() ||
         typeof file.mimeType !== "string"
       ) return false;
 
@@ -84,30 +106,7 @@ const validAttachments = (attachments, userId) => {
         return false;
       }
 
-      try {
-        const parsedUrl = new URL(file.url);
-
-        if (
-          parsedUrl.protocol !== "https:" ||
-          parsedUrl.hostname !== "res.cloudinary.com"
-        ) return false;
-
-        const expectedPath =
-          `/${cloudName}/${file.resourceType}/authenticated/`;
-
-        if (
-          !cloudName ||
-          !parsedUrl.pathname.startsWith(expectedPath)
-        ) return false;
-
-        if (!parsedUrl.pathname.includes(`/${file.publicId}`)) {
-          return false;
-        }
-
-        return true;
-      } catch {
-        return false;
-      }
+      return true;
     })
   );
 };
@@ -498,7 +497,17 @@ router.post("/:id/submit", async (req, res) => {
       });
     }
 
-    if (!answer.trim() && attachments.length === 0) {
+    const safeAttachments = attachments.map((file) => ({
+      name: file.name.trim(),
+      publicId: file.publicId,
+      resourceType: file.resourceType,
+      deliveryType: file.deliveryType,
+      format: file.format,
+      mimeType: file.mimeType,
+      size: file.size
+    }));
+
+    if (!answer.trim() && safeAttachments.length === 0) {
       return res.status(400).json({
         success: false,
         message: "Provide an answer or at least one attachment."
@@ -545,7 +554,7 @@ router.post("/:id/submit", async (req, res) => {
         student: req.user.userId,
         teacher: assignment.assignedTeacher,
         answer: answer.trim(),
-        attachments,
+        attachments: safeAttachments,
         status: "submitted",
         submittedAt: now
       });
@@ -564,7 +573,7 @@ router.post("/:id/submit", async (req, res) => {
       });
 
       existingSubmission.answer = answer.trim();
-      existingSubmission.attachments = attachments;
+      existingSubmission.attachments = safeAttachments;
       existingSubmission.status = "submitted";
       existingSubmission.submittedAt = now;
       existingSubmission.feedback = "";
@@ -598,7 +607,7 @@ router.post("/:id/submit", async (req, res) => {
       message: existingSubmission
         ? "Assignment resubmitted successfully."
         : "Assignment submitted successfully.",
-      data: submission
+      data: sanitizeSubmission(submission)
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -646,7 +655,7 @@ router.get("/:id/submission", async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      data: submission
+      data: sanitizeSubmission(submission)
     });
   } catch (error) {
     console.error("Fetch submission result error:", error);
@@ -654,6 +663,95 @@ router.get("/:id/submission", async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Failed to fetch submission result."
+    });
+  }
+});
+
+// DOWNLOAD OWN SUBMISSION ATTACHMENT
+router.get("/:id/submission/attachments/:index/download", async (req, res) => {
+  try {
+    if (req.user.role !== "student") {
+      return res.status(403).json({
+        success: false,
+        message: "Only students can download their submission attachments."
+      });
+    }
+
+    const { id, index } = req.params;
+
+    if (!/^(0|[1-9]\d*)$/.test(index)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid download request."
+      });
+    }
+
+    const attachmentIndex = Number(index);
+
+    if (
+      !mongoose.isValidObjectId(id) ||
+      !Number.isSafeInteger(attachmentIndex)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid download request."
+      });
+    }
+
+    const submission = await Submission.findOne({
+      assignment: id,
+      student: req.user.userId
+    });
+
+    if (!submission) {
+      return res.status(404).json({
+        success: false,
+        message: "Submission not found."
+      });
+    }
+
+    const attachment = submission.attachments[attachmentIndex];
+
+    if (!attachment) {
+      return res.status(404).json({
+        success: false,
+        message: "Attachment not found."
+      });
+    }
+
+    const expectedFolder = `edunexa/assignments/${req.user.userId}/`;
+
+    if (
+      !attachment.publicId ||
+      !attachment.publicId.startsWith(expectedFolder) ||
+      attachment.deliveryType !== "authenticated" ||
+      !["image", "raw"].includes(attachment.resourceType) ||
+      !attachment.format
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid attachment metadata."
+      });
+    }
+
+    const downloadUrl = generatePrivateDownloadUrl({
+      publicId: attachment.publicId,
+      format: attachment.format,
+      resourceType: attachment.resourceType,
+      expiresInSeconds: 300
+    });
+
+    return res.status(200).json({
+      success: true,
+      downloadUrl,
+      expiresInSeconds: 300
+    });
+  } catch (error) {
+    console.error("Student attachment download error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to generate attachment download link."
     });
   }
 });
