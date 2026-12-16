@@ -1,17 +1,46 @@
+
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
+
 import { registerUser, loginUser } from "./auth.controller.js";
 import { authenticate, authorize } from "../../middleware/authenticate.js";
 
 const router = Router();
 
-router.post("/register", registerUser);
-router.post("/login", loginUser);
+// Login rate limiter
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many login attempts. Please try again after 15 minutes."
+  }
+});
 
+// Registration rate limiter
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many registration attempts. Please try again later."
+  }
+});
+
+router.post("/register", registerLimiter, registerUser);
+router.post("/login", loginLimiter, loginUser);
+
+// Logout
 router.post("/logout", (req, res) => {
   res.clearCookie("token", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax"
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    path: "/"
   });
 
   res.json({
@@ -20,6 +49,7 @@ router.post("/logout", (req, res) => {
   });
 });
 
+// Current user
 router.get("/me", authenticate, (req, res) => {
   res.json({
     success: true,
@@ -27,6 +57,7 @@ router.get("/me", authenticate, (req, res) => {
   });
 });
 
+// Role-based access
 router.get("/student-only", authenticate, authorize("student"), (req, res) => {
   res.json({ success: true, message: "Student access granted" });
 });

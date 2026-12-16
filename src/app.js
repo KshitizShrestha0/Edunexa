@@ -1,4 +1,5 @@
-﻿import express from "express";
+﻿
+import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
@@ -19,6 +20,11 @@ import assignmentUploadRoutes from "./modules/assignments/upload.routes.js";
 import aiRoutes from "./modules/ai/ai.routes.js";
 import expenseRoutes from "./modules/expenses/expense.routes.js";
 
+import {
+  generateCsrfToken,
+  doubleCsrfProtection
+} from "./middleware/csrf.js";
+
 const app = express();
 
 app.use(helmet());
@@ -31,14 +37,35 @@ app.use(cors({
 app.use(express.json({ limit: "60kb" }));
 app.use(cookieParser());
 
+// Health routes
 app.get("/", (req, res) => {
-  res.json({ success: true, message: "Welcome to Edunexa API" });
+  res.json({
+    success: true,
+    message: "Welcome to Edunexa API"
+  });
 });
 
 app.get("/api/v1/health", (req, res) => {
-  res.json({ success: true, message: "Edunexa server is running" });
+  res.json({
+    success: true,
+    message: "Edunexa server is running"
+  });
 });
 
+// Generate CSRF token
+app.get("/api/v1/auth/csrf-token", (req, res) => {
+  const csrfToken = generateCsrfToken(req, res);
+
+  res.json({
+    success: true,
+    csrfToken
+  });
+});
+
+// CSRF protection
+app.use(doubleCsrfProtection);
+
+// API routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/timetable", timetableRoutes);
@@ -54,5 +81,25 @@ app.use("/api/v1/teacher", teacherRoutes);
 app.use("/api/v1/assignments/upload", assignmentUploadRoutes);
 app.use("/api/v1/ai", aiRoutes);
 app.use("/api/v1/expenses", expenseRoutes);
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+  if (
+    err.code === "EBADCSRFTOKEN" ||
+    err.message === "invalid csrf token"
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: "Invalid CSRF token"
+    });
+  }
+
+  console.error(err);
+
+  return res.status(err.status || 500).json({
+    success: false,
+    message: err.status ? err.message : "Internal server error"
+  });
+});
 
 export default app;
