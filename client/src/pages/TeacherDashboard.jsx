@@ -9,7 +9,6 @@ import {
   Download,
   FileText,
   Filter,
-  GraduationCap,
   MessageSquare,
   RefreshCw,
   Search,
@@ -22,10 +21,11 @@ import {
   AlertCircle,
   ClipboardCheck,
   Plus,
-  CalendarDays,
   UserCheck,
   ChevronLeft,
   ChevronRight,
+  CalendarDays,
+  GraduationCap,
 } from "lucide-react";
 import api from "../lib/api";
 
@@ -34,15 +34,19 @@ const initialDashboard = {
   totalExams: 0,
   totalAssignments: 0,
   totalStudents: 0,
-  totalSubmissions: 0,
-  pendingReviews: 0,
 };
 
-function formatDate(date) {
+const getArray = (response, key) => {
+  const data = response?.data;
+  if (Array.isArray(data?.[key])) return data[key];
+  if (Array.isArray(data?.data?.[key])) return data.data[key];
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+};
+
+const formatDate = (date) => {
   if (!date) return "Not available";
-
   const parsed = new Date(date);
-
   if (Number.isNaN(parsed.getTime())) return "Not available";
 
   return parsed.toLocaleDateString("en-US", {
@@ -50,12 +54,25 @@ function formatDate(date) {
     day: "numeric",
     year: "numeric",
   });
-}
+};
+
+const formatDateTime = (date) => {
+  if (!date) return "Not available";
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "Not available";
+
+  return parsed.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
 
 function StatCard({ title, value, subtitle, icon: Icon, color }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className="flex items-center justify-between">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md">
+      <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-slate-500">{title}</p>
           <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
@@ -63,7 +80,7 @@ function StatCard({ title, value, subtitle, icon: Icon, color }) {
           </p>
           <p className="mt-1 text-xs text-slate-400">{subtitle}</p>
         </div>
-        <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${color}`}>
+        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${color}`}>
           <Icon size={23} />
         </div>
       </div>
@@ -88,13 +105,11 @@ function TeacherDashboard() {
   const [filter, setFilter] = useState("all");
   const [selectedAssignment, setSelectedAssignment] = useState(null);
 
-  // Student list
   const [studentSearch, setStudentSearch] = useState("");
   const [studentPage, setStudentPage] = useState(1);
   const [studentTotal, setStudentTotal] = useState(0);
   const [studentTotalPages, setStudentTotalPages] = useState(1);
 
-  // Create assignment
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [creating, setCreating] = useState(false);
   const [assignmentForm, setAssignmentForm] = useState({
@@ -107,7 +122,6 @@ function TeacherDashboard() {
   const [assignmentAudience, setAssignmentAudience] = useState("all");
   const [selectedStudentIds, setSelectedStudentIds] = useState([]);
 
-  // Review
   const [selectedSubmission, setSelectedSubmission] = useState(null);
   const [grade, setGrade] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -119,24 +133,45 @@ function TeacherDashboard() {
       setError("");
       if (showLoader) setRefreshing(true);
 
-      const [dashboardRes, assignmentRes, submissionRes] =
-        await Promise.all([
-          api.get("/teacher/dashboard"),
-          api.get("/teacher/assignments"),
-          api.get("/teacher/submissions"),
-        ]);
+      const results = await Promise.allSettled([
+        api.get("/teacher/dashboard"),
+        api.get("/teacher/assignments"),
+        api.get("/teacher/submissions"),
+      ]);
 
-      setDashboard({
-        ...initialDashboard,
-        ...(dashboardRes.data.dashboard || {}),
-      });
+      const [dashboardResult, assignmentResult, submissionResult] = results;
 
-      setAssignments(assignmentRes.data.assignments || []);
-      setSubmissions(submissionRes.data.submissions || []);
+      if (dashboardResult.status === "fulfilled") {
+        const data = dashboardResult.value.data;
+        setDashboard({
+          ...initialDashboard,
+          ...(data.dashboard || data.data?.dashboard || {}),
+        });
+      } else {
+        throw dashboardResult.reason;
+      }
+
+      if (assignmentResult.status === "fulfilled") {
+        setAssignments(getArray(assignmentResult.value, "assignments"));
+      } else {
+        setAssignments([]);
+      }
+
+      if (submissionResult.status === "fulfilled") {
+        setSubmissions(getArray(submissionResult.value, "submissions"));
+      } else {
+        setSubmissions([]);
+      }
+
+      if (
+        assignmentResult.status === "rejected" ||
+        submissionResult.status === "rejected"
+      ) {
+        setError("Some dashboard information could not be loaded.");
+      }
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Could not load teacher dashboard."
+        err.response?.data?.message || "Could not load teacher dashboard."
       );
     } finally {
       setLoading(false);
@@ -156,14 +191,18 @@ function TeacherDashboard() {
         },
       });
 
-      setStudents(response.data.students || []);
-      setStudentTotal(response.data.total || 0);
-      setStudentTotalPages(response.data.totalPages || 1);
-      setStudentPage(response.data.page || page);
+      const data = response.data;
+      const studentList = getArray(response, "students");
+
+      setStudents(studentList);
+      setStudentTotal(data.total ?? data.data?.total ?? studentList.length);
+      setStudentTotalPages(data.totalPages ?? data.data?.totalPages ?? 1);
+      setStudentPage(data.page ?? data.data?.page ?? page);
     } catch (err) {
       setError(
         err.response?.data?.message || "Could not load students."
       );
+      setStudents([]);
     } finally {
       setStudentsLoading(false);
     }
@@ -206,13 +245,13 @@ function TeacherDashboard() {
 
     if (!graded.length) return 0;
 
-    return Math.round(
+    return (
       graded.reduce((sum, item) => sum + Number(item.grade), 0) /
-        graded.length
-    );
+      graded.length
+    ).toFixed(1);
   }, [submissions]);
 
-  const completion = submissions.length
+  const reviewCompletion = submissions.length
     ? Math.round((reviewed.length / submissions.length) * 100)
     : 0;
 
@@ -221,25 +260,84 @@ function TeacherDashboard() {
 
     return submissions.filter((item) => {
       const student = item.student?.name || "";
+      const email = item.student?.email || "";
       const assignment = item.assignment?.title || "";
 
       const matchesSearch =
         student.toLowerCase().includes(query) ||
+        email.toLowerCase().includes(query) ||
         assignment.toLowerCase().includes(query);
 
-      const assignmentId =
-        item.assignment?._id || item.assignment;
+      const assignmentId = item.assignment?._id || item.assignment;
 
       const matchesAssignment =
         !selectedAssignment ||
         String(assignmentId) === String(selectedAssignment._id);
 
       const matchesFilter =
-        filter === "all" || item.status === filter;
+        filter === "all" ||
+        (filter === "submitted"
+          ? item.status !== "reviewed"
+          : item.status === filter);
 
       return matchesSearch && matchesAssignment && matchesFilter;
     });
   }, [submissions, search, filter, selectedAssignment]);
+
+  const recentSubmissions = useMemo(
+    () =>
+      [...submissions]
+        .sort(
+          (a, b) =>
+            new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0)
+        )
+        .slice(0, 6),
+    [submissions]
+  );
+
+  const upcomingDeadlines = useMemo(() => {
+    const now = new Date();
+
+    return assignments
+      .filter((item) => {
+        if (!item.dueDate) return false;
+        const due = new Date(item.dueDate);
+        return !Number.isNaN(due.getTime()) && due >= now;
+      })
+      .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+      .slice(0, 5);
+  }, [assignments]);
+
+  const subjectProgress = useMemo(() => {
+    const groups = {};
+
+    assignments.forEach((assignment) => {
+      const subject = assignment.subject || "General";
+      if (!groups[subject]) {
+        groups[subject] = {
+          subject,
+          assignments: 0,
+          submissions: 0,
+          reviewed: 0,
+        };
+      }
+
+      groups[subject].assignments += 1;
+
+      const matching = submissions.filter((submission) => {
+        const assignmentId =
+          submission.assignment?._id || submission.assignment;
+        return String(assignmentId) === String(assignment._id);
+      });
+
+      groups[subject].submissions += matching.length;
+      groups[subject].reviewed += matching.filter(
+        (item) => item.status === "reviewed"
+      ).length;
+    });
+
+    return Object.values(groups).slice(0, 5);
+  }, [assignments, submissions]);
 
   const selectAssignment = (assignment) => {
     setSelectedAssignment(assignment);
@@ -314,11 +412,7 @@ function TeacherDashboard() {
         throw new Error("Download URL was not returned.");
       }
 
-      window.open(
-        response.data.url,
-        "_blank",
-        "noopener,noreferrer"
-      );
+      window.open(response.data.url, "_blank", "noopener,noreferrer");
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -379,10 +473,7 @@ function TeacherDashboard() {
         payload.studentIds = selectedStudentIds;
       }
 
-      const response = await api.post(
-        "/teacher/assignments",
-        payload
-      );
+      const response = await api.post("/teacher/assignments", payload);
 
       setShowCreateModal(false);
       setAssignmentForm({
@@ -396,14 +487,15 @@ function TeacherDashboard() {
       setSelectedStudentIds([]);
 
       setSuccess(
-        `Assignment created for ${response.data.totalAssigned} student(s).`
+        `Assignment created for ${
+          response.data.totalAssigned ?? "the selected"
+        } student(s).`
       );
 
       await loadDashboard();
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Could not create assignment."
+        err.response?.data?.message || "Could not create assignment."
       );
     } finally {
       setCreating(false);
@@ -419,60 +511,51 @@ function TeacherDashboard() {
   }
 
   return (
-    <div className="min-h-screen space-y-7 bg-[#F8FAFC] pb-10">
-
-      {/* Header */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#075E59] via-[#087E78] to-[#0D9488] p-6 text-white shadow-lg sm:p-8">
-        <div className="relative z-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-          <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-teal-50">
-              <Sparkles size={14} />
-              Teacher Workspace
-            </div>
-
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Manage your classroom.
-            </h1>
-
-            <p className="mt-2 max-w-lg text-sm leading-6 text-teal-50/85">
-              Give assignments, manage students, review submissions
-              and publish results from one place.
-            </p>
+    <div className="min-h-screen space-y-6 bg-[#F8FAFC] pb-10">
+      {/* Dashboard heading */}
+      <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#087E78]">
+            <GraduationCap size={16} />
+            Teacher portal
           </div>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setError("");
-                setShowCreateModal(true);
-              }}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#087E78] transition hover:bg-teal-50"
-            >
-              <Plus size={18} />
-              Create assignment
-            </button>
-
-            <button
-              type="button"
-              onClick={() => loadDashboard(true)}
-              disabled={refreshing}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/15 px-4 py-3 text-sm font-semibold text-white transition hover:bg-white/25 disabled:opacity-60"
-            >
-              <RefreshCw
-                size={17}
-                className={refreshing ? "animate-spin" : ""}
-              />
-              Refresh
-            </button>
-          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Teacher Dashboard
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Manage your classroom, assignments and student performance.
+          </p>
         </div>
 
-        <div className="pointer-events-none absolute -right-10 -top-20 h-64 w-64 rounded-full border-[35px] border-white/5" />
-        <div className="pointer-events-none absolute -bottom-28 right-40 h-64 w-64 rounded-full bg-white/5" />
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setShowCreateModal(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#087E78] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#075E59]"
+          >
+            <Plus size={17} />
+            New Assignment
+          </button>
+
+          <button
+            type="button"
+            onClick={() => loadDashboard(true)}
+            disabled={refreshing}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-60"
+          >
+            <RefreshCw
+              size={16}
+              className={refreshing ? "animate-spin" : ""}
+            />
+            Refresh
+          </button>
+        </div>
       </section>
 
-      {/* Error */}
+      {/* Alerts */}
       {error && (
         <div className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <div className="flex items-center gap-2">
@@ -492,97 +575,244 @@ function TeacherDashboard() {
       {/* Statistics */}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Assignments"
-          value={dashboard.totalAssignments}
-          subtitle="Assigned to students"
+          title="Total Students"
+          value={dashboard.totalStudents || studentTotal || "—"}
+          subtitle="Students in your workspace"
+          icon={Users}
+          color="bg-blue-50 text-blue-600"
+        />
+        <StatCard
+          title="Active Assignments"
+          value={assignments.length}
+          subtitle="Assignments created"
           icon={BookOpen}
           color="bg-teal-50 text-[#087E78]"
         />
         <StatCard
-          title="Total submissions"
-          value={submissions.length}
-          subtitle="Received from students"
-          icon={FileText}
-          color="bg-blue-50 text-blue-600"
-        />
-        <StatCard
-          title="Awaiting review"
+          title="Pending Reviews"
           value={pending.length}
-          subtitle="Need your attention"
+          subtitle="Submissions awaiting review"
           icon={Clock3}
           color="bg-amber-50 text-amber-600"
         />
         <StatCard
-          title="Average grade"
+          title="Average Score"
           value={`${averageGrade}%`}
-          subtitle="Average of graded work"
+          subtitle="Based on graded submissions"
           icon={Trophy}
           color="bg-purple-50 text-purple-600"
         />
       </section>
 
-      {/* Performance */}
+      {/* Main dashboard columns */}
+      <section className="grid gap-5 xl:grid-cols-3">
+        {/* Recent submissions */}
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm xl:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
+            <div>
+              <h2 className="font-bold text-slate-900">
+                Recent Student Submissions
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Latest work submitted by your students.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("submissions");
+                setSelectedAssignment(null);
+              }}
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[#087E78] hover:text-[#075E59]"
+            >
+              View all <ArrowRight size={15} />
+            </button>
+          </div>
+
+          {recentSubmissions.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              <FileText size={32} className="mx-auto text-slate-300" />
+              <p className="mt-3 text-sm font-semibold text-slate-700">
+                No submissions yet
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Student submissions will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[620px] text-left">
+                <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-400">
+                  <tr>
+                    <th className="px-5 py-3 font-semibold">Student</th>
+                    <th className="px-5 py-3 font-semibold">Assignment</th>
+                    <th className="px-5 py-3 font-semibold">Submitted</th>
+                    <th className="px-5 py-3 font-semibold">Status</th>
+                    <th className="px-5 py-3 text-right font-semibold">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {recentSubmissions.map((submission) => (
+                    <tr key={submission._id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-50 text-sm font-bold text-[#087E78]">
+                            {(submission.student?.name || "S")
+                              .charAt(0)
+                              .toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-slate-800">
+                              {submission.student?.name || "Student"}
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              {submission.student?.email || ""}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-4">
+                        <p className="max-w-[160px] truncate text-sm font-medium text-slate-700">
+                          {submission.assignment?.title || "Assignment"}
+                        </p>
+                      </td>
+                      <td className="px-5 py-4 text-xs text-slate-500">
+                        {formatDate(submission.submittedAt)}
+                      </td>
+                      <td className="px-5 py-4">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            submission.status === "reviewed"
+                              ? "bg-teal-50 text-teal-700"
+                              : "bg-amber-50 text-amber-700"
+                          }`}
+                        >
+                          {submission.status === "reviewed"
+                            ? "Reviewed"
+                            : "Pending"}
+                        </span>
+                      </td>
+                      <td className="px-5 py-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => openReview(submission)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-teal-50 px-3 py-2 text-xs font-semibold text-[#087E78] hover:bg-[#087E78] hover:text-white"
+                        >
+                          <Eye size={14} />
+                          Review
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Deadlines */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+              <CalendarDays size={20} />
+            </div>
+            <div>
+              <h2 className="font-bold text-slate-900">Upcoming Deadlines</h2>
+              <p className="text-xs text-slate-500">Assignments due soon</p>
+            </div>
+          </div>
+
+          {upcomingDeadlines.length === 0 ? (
+            <div className="py-10 text-center">
+              <CalendarDays size={30} className="mx-auto text-slate-300" />
+              <p className="mt-3 text-sm font-medium text-slate-600">
+                No upcoming deadlines
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 space-y-4">
+              {upcomingDeadlines.map((assignment) => (
+                <div
+                  key={assignment._id}
+                  className="border-l-2 border-[#087E78] pl-4"
+                >
+                  <p className="text-sm font-semibold text-slate-800">
+                    {assignment.title || "Untitled assignment"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {assignment.subject || "General subject"}
+                  </p>
+                  <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-orange-600">
+                    <Clock3 size={13} />
+                    Due {formatDateTime(assignment.dueDate)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Progress and academic overview */}
       <section className="grid gap-5 lg:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-bold text-slate-900">
-                Submission performance
+                Subject Submission Progress
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                Overview of your students' submitted work.
+                Submission and review activity grouped by subject.
               </p>
             </div>
             <span className="rounded-full bg-teal-50 px-3 py-1.5 text-xs font-bold text-[#087E78]">
-              {completion}% reviewed
+              {reviewCompletion}% reviewed overall
             </span>
           </div>
 
-          <div className="mt-7">
-            <div className="mb-2 flex justify-between text-sm">
-              <span className="font-medium text-slate-600">
-                Review completion
-              </span>
-              <span className="font-bold text-[#087E78]">
-                {reviewed.length}/{submissions.length}
-              </span>
+          {subjectProgress.length === 0 ? (
+            <div className="py-10 text-center">
+              <BookOpen size={30} className="mx-auto text-slate-300" />
+              <p className="mt-3 text-sm text-slate-500">
+                Subject progress will appear after assignments are created.
+              </p>
             </div>
+          ) : (
+            <div className="mt-6 space-y-6">
+              {subjectProgress.map((subject) => {
+                const percentage = subject.submissions
+                  ? Math.round(
+                      (subject.reviewed / subject.submissions) * 100
+                    )
+                  : 0;
 
-            <div className="h-3 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#087E78] to-teal-400 transition-all duration-700"
-                style={{ width: `${completion}%` }}
-              />
+                return (
+                  <div key={subject.subject}>
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-semibold text-slate-800">
+                          {subject.subject}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {subject.assignments} assignment(s) ·{" "}
+                          {subject.submissions} submission(s)
+                        </p>
+                      </div>
+                      <span className="text-sm font-bold text-[#087E78]">
+                        {percentage}% reviewed
+                      </span>
+                    </div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-[#087E78] transition-all duration-500"
+                        style={{ width: `${percentage}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </div>
-
-          <div className="mt-7 grid grid-cols-2 gap-4">
-            <div className="rounded-xl bg-teal-50 p-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-[#087E78]">
-                <CheckCircle2 size={17} />
-                Reviewed
-              </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {reviewed.length}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Graded submissions
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-amber-50 p-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-amber-700">
-                <Clock3 size={17} />
-                Pending
-              </div>
-              <p className="mt-2 text-2xl font-bold text-slate-900">
-                {pending.length}
-              </p>
-              <p className="mt-1 text-xs text-slate-500">
-                Waiting for review
-              </p>
-            </div>
-          </div>
+          )}
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -591,12 +821,8 @@ function TeacherDashboard() {
               <Activity size={21} />
             </div>
             <div>
-              <h2 className="font-bold text-slate-900">
-                Academic overview
-              </h2>
-              <p className="text-xs text-slate-500">
-                Your workspace activity
-              </p>
+              <h2 className="font-bold text-slate-900">Academic Overview</h2>
+              <p className="text-xs text-slate-500">Workspace activity</p>
             </div>
           </div>
 
@@ -607,7 +833,7 @@ function TeacherDashboard() {
                 <span className="text-sm text-slate-600">Assignments</span>
               </div>
               <span className="font-bold text-slate-900">
-                {dashboard.totalAssignments}
+                {dashboard.totalAssignments || assignments.length}
               </span>
             </div>
 
@@ -634,22 +860,42 @@ function TeacherDashboard() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Users size={18} className="text-orange-500" />
-                <span className="text-sm text-slate-600">Students</span>
+                <span className="text-sm text-slate-600">Submissions</span>
               </div>
               <span className="font-bold text-slate-900">
-                {dashboard.totalStudents}
+                {submissions.length}
               </span>
             </div>
+          </div>
+
+          <div className="mt-7 rounded-xl bg-teal-50 p-4">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-semibold text-[#087E78]">
+                Review completion
+              </span>
+              <span className="font-bold text-[#087E78]">
+                {reviewCompletion}%
+              </span>
+            </div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-white">
+              <div
+                className="h-full rounded-full bg-[#087E78]"
+                style={{ width: `${reviewCompletion}%` }}
+              />
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              {reviewed.length} of {submissions.length} submissions reviewed.
+            </p>
           </div>
         </div>
       </section>
 
-      {/* Main management */}
+      {/* Classroom management */}
       <section>
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-xl font-bold text-slate-900">
-              Classroom management
+              Classroom Management
             </h2>
             <p className="mt-1 text-sm text-slate-500">
               Manage assignments, students and submitted work.
@@ -702,11 +948,14 @@ function TeacherDashboard() {
               </p>
               <button
                 type="button"
-                onClick={() => setShowCreateModal(true)}
+                onClick={() => {
+                  setError("");
+                  setShowCreateModal(true);
+                }}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#087E78] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#075E59]"
               >
                 <Plus size={17} />
-                New assignment
+                New Assignment
               </button>
             </div>
 
@@ -726,28 +975,18 @@ function TeacherDashboard() {
                   onClick={() => setShowCreateModal(true)}
                   className="mt-5 rounded-xl bg-[#087E78] px-5 py-3 text-sm font-semibold text-white hover:bg-[#075E59]"
                 >
-                  Create assignment
+                  Create Assignment
                 </button>
               </div>
             ) : (
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {assignments.map((assignment) => {
-                  const count = getAssignmentSubmissionCount(
-                    assignment._id
-                  );
-
-                  const selected =
-                    String(selectedAssignment?._id) ===
-                    String(assignment._id);
+                  const count = getAssignmentSubmissionCount(assignment._id);
 
                   return (
                     <div
                       key={assignment._id}
-                      className={`rounded-2xl border bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md ${
-                        selected
-                          ? "border-[#087E78] ring-2 ring-teal-100"
-                          : "border-slate-200"
-                      }`}
+                      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-[#087E78]">
@@ -761,7 +1000,6 @@ function TeacherDashboard() {
                       <h3 className="mt-4 line-clamp-1 font-bold text-slate-900">
                         {assignment.title || "Untitled assignment"}
                       </h3>
-
                       <p className="mt-1 text-sm text-slate-500">
                         {assignment.subject || "General subject"}
                       </p>
@@ -779,23 +1017,23 @@ function TeacherDashboard() {
                             {assignment.user?.name || "Student"}
                           </span>
                         </div>
-
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-slate-400">Due date</span>
                           <span className="font-medium text-slate-700">
                             {formatDate(assignment.dueDate)}
                           </span>
                         </div>
-
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-slate-400">Priority</span>
-                          <span className={`rounded-full px-2 py-1 font-semibold capitalize ${
-                            assignment.priority === "high"
-                              ? "bg-red-50 text-red-600"
-                              : assignment.priority === "low"
-                              ? "bg-slate-100 text-slate-600"
-                              : "bg-amber-50 text-amber-700"
-                          }`}>
+                          <span
+                            className={`rounded-full px-2 py-1 font-semibold capitalize ${
+                              assignment.priority === "high"
+                                ? "bg-red-50 text-red-600"
+                                : assignment.priority === "low"
+                                  ? "bg-slate-100 text-slate-600"
+                                  : "bg-amber-50 text-amber-700"
+                            }`}
+                          >
                             {assignment.priority || "medium"}
                           </span>
                         </div>
@@ -806,7 +1044,7 @@ function TeacherDashboard() {
                         onClick={() => selectAssignment(assignment)}
                         className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#087E78] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#075E59]"
                       >
-                        View submissions
+                        View Submissions
                         <ArrowRight size={16} />
                       </button>
                     </div>
@@ -822,11 +1060,9 @@ function TeacherDashboard() {
           <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
               <div>
-                <h3 className="font-bold text-slate-900">
-                  Student directory
-                </h3>
+                <h3 className="font-bold text-slate-900">Student Directory</h3>
                 <p className="mt-1 text-sm text-slate-500">
-                  {studentTotal} active and approved students
+                  {studentTotal} students
                 </p>
               </div>
 
@@ -886,16 +1122,18 @@ function TeacherDashboard() {
                                 />
                               ) : (
                                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-teal-50 font-bold text-[#087E78]">
-                                  {(student.name || "S").charAt(0).toUpperCase()}
+                                  {(student.name || "S")
+                                    .charAt(0)
+                                    .toUpperCase()}
                                 </div>
                               )}
                               <span className="text-sm font-semibold text-slate-800">
-                                {student.name}
+                                {student.name || "Student"}
                               </span>
                             </div>
                           </td>
                           <td className="px-5 py-4 text-sm text-slate-500">
-                            {student.email}
+                            {student.email || "—"}
                           </td>
                           <td className="px-5 py-4 text-sm text-slate-500">
                             {formatDate(student.createdAt)}
@@ -919,7 +1157,7 @@ function TeacherDashboard() {
                   <div className="flex gap-2">
                     <button
                       type="button"
-                      disabled={studentPage <= 1}
+                      disabled={studentPage <= 1 || studentsLoading}
                       onClick={() => setStudentPage((page) => page - 1)}
                       className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
                     >
@@ -927,7 +1165,9 @@ function TeacherDashboard() {
                     </button>
                     <button
                       type="button"
-                      disabled={studentPage >= studentTotalPages}
+                      disabled={
+                        studentPage >= studentTotalPages || studentsLoading
+                      }
                       onClick={() => setStudentPage((page) => page + 1)}
                       className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 disabled:opacity-40"
                     >
@@ -947,7 +1187,7 @@ function TeacherDashboard() {
               <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
                 <div>
                   <h3 className="font-bold text-slate-900">
-                    Student submissions
+                    Student Submissions
                   </h3>
                   <p className="mt-1 text-xs text-slate-500">
                     Search, filter and review student work.
@@ -1051,17 +1291,14 @@ function TeacherDashboard() {
                             </div>
                           </div>
                         </td>
-
                         <td className="px-5 py-4">
                           <p className="max-w-[180px] truncate text-sm font-medium text-slate-700">
                             {submission.assignment?.title || "Assignment"}
                           </p>
                         </td>
-
                         <td className="px-5 py-4 text-sm text-slate-500">
                           {formatDate(submission.submittedAt)}
                         </td>
-
                         <td className="px-5 py-4">
                           <span className="text-sm font-bold text-slate-800">
                             {submission.grade !== null &&
@@ -1070,13 +1307,14 @@ function TeacherDashboard() {
                               : "Not graded"}
                           </span>
                         </td>
-
                         <td className="px-5 py-4">
-                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            submission.status === "reviewed"
-                              ? "bg-teal-50 text-teal-700"
-                              : "bg-amber-50 text-amber-700"
-                          }`}>
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                              submission.status === "reviewed"
+                                ? "bg-teal-50 text-teal-700"
+                                : "bg-amber-50 text-amber-700"
+                            }`}
+                          >
                             {submission.status === "reviewed" ? (
                               <CheckCircle2 size={13} />
                             ) : (
@@ -1087,7 +1325,6 @@ function TeacherDashboard() {
                               : "Pending"}
                           </span>
                         </td>
-
                         <td className="px-5 py-4 text-right">
                           <button
                             type="button"
@@ -1119,10 +1356,10 @@ function TeacherDashboard() {
               <div>
                 <span className="inline-flex items-center gap-2 rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-[#087E78]">
                   <Plus size={14} />
-                  New assignment
+                  New Assignment
                 </span>
                 <h2 className="mt-3 text-xl font-bold text-slate-900">
-                  Create assignment
+                  Create Assignment
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
                   Give a new task to your students.
@@ -1184,7 +1421,9 @@ function TeacherDashboard() {
                   <input
                     required
                     type="datetime-local"
-                    min={new Date(Date.now() + 60000).toISOString().slice(0, 16)}
+                    min={new Date(Date.now() + 60000)
+                      .toISOString()
+                      .slice(0, 16)}
                     value={assignmentForm.dueDate}
                     onChange={(event) =>
                       setAssignmentForm({
@@ -1339,7 +1578,9 @@ function TeacherDashboard() {
                               className="h-4 w-4 accent-[#087E78]"
                             />
                             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-50 text-sm font-bold text-[#087E78]">
-                              {(student.name || "S").charAt(0).toUpperCase()}
+                              {(student.name || "S")
+                                .charAt(0)
+                                .toUpperCase()}
                             </div>
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-semibold text-slate-800">
@@ -1350,7 +1591,10 @@ function TeacherDashboard() {
                               </p>
                             </div>
                             {selectedStudentIds.includes(student._id) && (
-                              <CheckCircle2 size={17} className="text-[#087E78]" />
+                              <CheckCircle2
+                                size={17}
+                                className="text-[#087E78]"
+                              />
                             )}
                           </label>
                         ))}
@@ -1372,7 +1616,10 @@ function TeacherDashboard() {
                         </button>
                         <button
                           type="button"
-                          disabled={studentPage >= studentTotalPages || studentsLoading}
+                          disabled={
+                            studentPage >= studentTotalPages ||
+                            studentsLoading
+                          }
                           onClick={() => setStudentPage((page) => page + 1)}
                           className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 disabled:opacity-40"
                         >
@@ -1388,7 +1635,7 @@ function TeacherDashboard() {
             <div className="flex flex-col-reverse gap-3 border-t border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <p className="text-xs text-slate-400">
                 {assignmentAudience === "all"
-                  ? `${dashboard.totalStudents} active students will receive this assignment.`
+                  ? "All active students will receive this assignment."
                   : `${selectedStudentIds.length} students selected.`}
               </p>
               <div className="flex gap-2">
@@ -1413,7 +1660,7 @@ function TeacherDashboard() {
                   ) : (
                     <Send size={16} />
                   )}
-                  {creating ? "Assigning..." : "Give assignment"}
+                  {creating ? "Assigning..." : "Give Assignment"}
                 </button>
               </div>
             </div>
@@ -1421,7 +1668,7 @@ function TeacherDashboard() {
         </div>
       )}
 
-      {/* Review modal */}
+      {/* Submission review modal */}
       {selectedSubmission && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
           <form
@@ -1432,16 +1679,15 @@ function TeacherDashboard() {
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-[#087E78]">
                   <ClipboardCheck size={14} />
-                  Submission review
+                  Submission Review
                 </span>
                 <h2 className="mt-3 text-xl font-bold text-slate-900">
-                  Review student work
+                  Review Student Work
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
                   {selectedSubmission.assignment?.title || "Assignment"}
                 </p>
               </div>
-
               <button
                 type="button"
                 onClick={() => setSelectedSubmission(null)}
@@ -1466,7 +1712,7 @@ function TeacherDashboard() {
             {selectedSubmission.answer && (
               <div className="mt-5">
                 <h3 className="mb-2 text-sm font-semibold text-slate-700">
-                  Student answer
+                  Student Answer
                 </h3>
                 <div className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-white p-4 text-sm leading-6 text-slate-600">
                   {selectedSubmission.answer}
@@ -1494,13 +1740,19 @@ function TeacherDashboard() {
                         className="flex w-full items-center justify-between rounded-xl border border-slate-200 p-3 text-sm transition hover:border-teal-300 hover:bg-teal-50 disabled:opacity-50"
                       >
                         <span className="flex min-w-0 items-center gap-2">
-                          <FileText size={17} className="shrink-0 text-[#087E78]" />
+                          <FileText
+                            size={17}
+                            className="shrink-0 text-[#087E78]"
+                          />
                           <span className="truncate text-slate-700">
                             {file.name || `Attachment ${index + 1}`}
                           </span>
                         </span>
                         {downloading === key ? (
-                          <RefreshCw size={16} className="animate-spin text-[#087E78]" />
+                          <RefreshCw
+                            size={16}
+                            className="animate-spin text-[#087E78]"
+                          />
                         ) : (
                           <Download size={17} className="text-[#087E78]" />
                         )}
@@ -1554,7 +1806,6 @@ function TeacherDashboard() {
               >
                 Cancel
               </button>
-
               <button
                 type="submit"
                 disabled={reviewing}
@@ -1565,7 +1816,7 @@ function TeacherDashboard() {
                 ) : (
                   <Send size={16} />
                 )}
-                {reviewing ? "Saving..." : "Save and send result"}
+                {reviewing ? "Saving..." : "Save and Send Result"}
               </button>
             </div>
           </form>
@@ -1580,7 +1831,7 @@ function TeacherDashboard() {
               <CheckCircle2 size={30} />
             </div>
             <h2 className="mt-4 text-lg font-bold text-slate-900">
-              Successfully saved
+              Successfully Saved
             </h2>
             <p className="mt-2 text-sm text-slate-500">{success}</p>
             <button

@@ -1,20 +1,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Plus,
-  Search,
-  RefreshCw,
-  ClipboardList,
-  Users,
-  CalendarDays,
-  X,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Eye,
-  MessageSquare,
-  LoaderCircle,
-  GraduationCap,
+  Plus, Search, RefreshCw, ClipboardList, Users,
+  CalendarDays, X, CheckCircle2, Clock, AlertCircle,
+  Eye, MessageSquare, LoaderCircle, GraduationCap,
+  BookOpen, Filter, FileText
 } from "lucide-react";
 import api from "../lib/api";
 
@@ -38,11 +28,28 @@ function getArray(data, key) {
 
 function formatDate(date) {
   if (!date) return "No due date";
-  return new Date(date).toLocaleDateString("en-US", {
+
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return "No due date";
+
+  return parsed.toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
   });
+}
+
+function getAssignmentStatus(item) {
+  const status = String(item.status || "active").toLowerCase();
+
+  if (status === "draft") return "draft";
+  if (status === "closed" || status === "completed") return "closed";
+
+  if (item.dueDate && new Date(item.dueDate) < new Date()) {
+    return "closed";
+  }
+
+  return "active";
 }
 
 export default function TeacherAssignments() {
@@ -56,6 +63,9 @@ export default function TeacherAssignments() {
   const [success, setSuccess] = useState("");
 
   const [search, setSearch] = useState("");
+  const [courseFilter, setCourseFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
+
   const [showCreate, setShowCreate] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState(null);
   const [showSubmissions, setShowSubmissions] = useState(false);
@@ -74,22 +84,41 @@ export default function TeacherAssignments() {
       setLoading(true);
       setError("");
 
-      const [assignmentRes, studentRes, submissionRes] =
-        await Promise.all([
-          api.get("/teacher/assignments"),
-          api.get("/teacher/students", {
-            params: { page: 1, limit: 100 },
-          }),
-          api.get("/teacher/submissions"),
-        ]);
+      const results = await Promise.allSettled([
+        api.get("/teacher/assignments"),
+        api.get("/teacher/submissions"),
+        api.get("/teacher/students", {
+          params: { page: 1, limit: 100 },
+        }),
+      ]);
 
-      setAssignments(getArray(assignmentRes.data, "assignments"));
-      setStudents(getArray(studentRes.data, "students"));
-      setSubmissions(getArray(submissionRes.data, "submissions"));
+      if (results[0].status === "rejected") {
+        throw results[0].reason;
+      }
+
+      setAssignments(
+        getArray(results[0].value.data, "assignments")
+      );
+
+      setSubmissions(
+        results[1].status === "fulfilled"
+          ? getArray(results[1].value.data, "submissions")
+          : []
+      );
+
+      setStudents(
+        results[2].status === "fulfilled"
+          ? getArray(results[2].value.data, "students")
+          : []
+      );
+
+      if (results[1].status === "rejected") {
+        setError("Assignments loaded, but submissions could not be loaded.");
+      }
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Could not load assignment data. Please try again."
+          "Could not load assignments. Please try again."
       );
     } finally {
       setLoading(false);
@@ -100,15 +129,35 @@ export default function TeacherAssignments() {
     loadData();
   }, []);
 
-  const filteredAssignments = useMemo(() => {
-    const query = search.toLowerCase();
+  const subjects = useMemo(() => {
+    return [...new Set(
+      assignments
+        .map((item) => item.subject)
+        .filter(Boolean)
+    )];
+  }, [assignments]);
 
-    return assignments.filter((item) =>
-      `${item.title || ""} ${item.subject || ""}`
-        .toLowerCase()
-        .includes(query)
-    );
-  }, [assignments, search]);
+  const filteredAssignments = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return assignments.filter((item) => {
+      const matchesSearch =
+        !query ||
+        `${item.title || ""} ${item.subject || ""} ${item.description || ""}`
+          .toLowerCase()
+          .includes(query);
+
+      const matchesCourse =
+        courseFilter === "all" ||
+        item.subject === courseFilter;
+
+      const matchesStatus =
+        statusFilter === "all" ||
+        getAssignmentStatus(item) === statusFilter;
+
+      return matchesSearch && matchesCourse && matchesStatus;
+    });
+  }, [assignments, search, courseFilter, statusFilter]);
 
   const filteredStudents = useMemo(() => {
     const query = studentSearch.toLowerCase();
@@ -182,12 +231,14 @@ export default function TeacherAssignments() {
 
       setSuccess("Assignment created successfully.");
       setForm(initialForm);
+      setStudentSearch("");
       setShowCreate(false);
+
       await loadData();
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          "Failed to create assignment."
+          "Failed to create assignment. Check whether the backend route exists."
       );
     } finally {
       setSaving(false);
@@ -227,6 +278,7 @@ export default function TeacherAssignments() {
       setSuccess("Result and feedback sent to student.");
       setReviewing(null);
       setReviewForm({ grade: "", feedback: "" });
+
       await loadData();
     } catch (err) {
       setError(
@@ -270,17 +322,19 @@ export default function TeacherAssignments() {
       icon: ClipboardList,
     },
     {
-      label: "Total students",
-      value: students.length,
-      icon: Users,
+      label: "Active assignments",
+      value: assignments.filter(
+        (item) => getAssignmentStatus(item) === "active"
+      ).length,
+      icon: BookOpen,
     },
     {
-      label: "Submissions",
+      label: "Total submissions",
       value: submissions.length,
       icon: CheckCircle2,
     },
     {
-      label: "Pending review",
+      label: "Pending reviews",
       value: submissions.filter(
         (item) => item.status !== "reviewed"
       ).length,
@@ -288,41 +342,61 @@ export default function TeacherAssignments() {
     },
   ];
 
+  const statusStyle = (status) => {
+    if (status === "active") {
+      return "bg-green-50 text-green-700";
+    }
+
+    if (status === "draft") {
+      return "bg-amber-50 text-amber-700";
+    }
+
+    return "bg-slate-100 text-slate-600";
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-7xl space-y-6">
+
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-semibold text-teal-700">
+            <p className="text-sm font-bold tracking-wide text-teal-700">
               TEACHER PANEL
             </p>
+
             <h1 className="mt-1 text-2xl font-bold text-slate-900">
-              Assignment Management
+              Assignments
             </h1>
+
             <p className="mt-1 text-sm text-slate-500">
-              Create assignments, manage students and review submissions.
+              Create, manage and track class assignments.
             </p>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={loadData}
-              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+              disabled={loading}
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
             >
-              <RefreshCw size={16} />
+              <RefreshCw
+                size={16}
+                className={loading ? "animate-spin" : ""}
+              />
               Refresh
             </button>
 
             <button
               onClick={() => {
                 setError("");
+                setSuccess("");
                 setShowCreate(true);
               }}
               className="flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800"
             >
               <Plus size={18} />
-              Create assignment
+              Create Assignment
             </button>
           </div>
         </div>
@@ -334,6 +408,7 @@ export default function TeacherAssignments() {
               <AlertCircle size={17} />
               {error}
             </span>
+
             <button onClick={() => setError("")}>
               <X size={17} />
             </button>
@@ -346,6 +421,7 @@ export default function TeacherAssignments() {
               <CheckCircle2 size={17} />
               {success}
             </span>
+
             <button onClick={() => setSuccess("")}>
               <X size={17} />
             </button>
@@ -366,10 +442,12 @@ export default function TeacherAssignments() {
                   <div className="rounded-xl bg-teal-50 p-3 text-teal-700">
                     <Icon size={21} />
                   </div>
+
                   <span className="text-2xl font-bold text-slate-900">
                     {stat.value}
                   </span>
                 </div>
+
                 <p className="mt-4 text-sm font-medium text-slate-500">
                   {stat.label}
                 </p>
@@ -378,122 +456,184 @@ export default function TeacherAssignments() {
           })}
         </div>
 
-        {/* Assignments */}
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="font-bold text-slate-900">
-                Your assignments
-              </h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Manage and review assignments given to students.
-              </p>
+        {/* Filters */}
+        <section className="space-y-4">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-wrap gap-2">
+              {["all", "active", "draft", "closed"].map((status) => (
+                <button
+                  key={status}
+                  onClick={() => setStatusFilter(status)}
+                  className={`rounded-xl px-4 py-2.5 text-sm font-semibold capitalize transition ${
+                    statusFilter === status
+                      ? "bg-teal-700 text-white shadow-sm"
+                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                  }`}
+                >
+                  {status === "all" ? "All" : status === "draft" ? "Drafts" : status}
+                </button>
+              ))}
             </div>
 
-            <div className="relative">
-              <Search
-                size={17}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search assignments..."
-                className="w-full rounded-xl border border-slate-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-teal-600 sm:w-64"
-              />
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="relative">
+                <Filter
+                  size={16}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+
+                <select
+                  value={courseFilter}
+                  onChange={(e) => setCourseFilter(e.target.value)}
+                  className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-8 text-sm text-slate-700 outline-none focus:border-teal-600 sm:w-52"
+                >
+                  <option value="all">All Courses</option>
+
+                  {subjects.map((subject) => (
+                    <option key={subject} value={subject}>
+                      {subject}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="relative">
+                <Search
+                  size={17}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search assignments..."
+                  className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none focus:border-teal-600 sm:w-64"
+                />
+              </div>
             </div>
           </div>
+        </section>
 
-          {loading ? (
-            <div className="flex justify-center py-16">
-              <LoaderCircle
-                className="animate-spin text-teal-700"
-                size={30}
-              />
-            </div>
-          ) : filteredAssignments.length === 0 ? (
-            <div className="px-5 py-16 text-center">
-              <ClipboardList
-                size={40}
-                className="mx-auto text-slate-300"
-              />
-              <h3 className="mt-3 font-semibold text-slate-800">
-                No assignments found
-              </h3>
-              <p className="mt-1 text-sm text-slate-500">
-                Create your first assignment to get started.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {filteredAssignments.map((assignment) => {
-                const count = submissions.filter((item) => {
-                  const id =
-                    item.assignment?._id ||
-                    item.assignment?.id ||
-                    item.assignment;
+        {/* Assignment Grid */}
+        {loading ? (
+          <div className="flex justify-center rounded-2xl border border-slate-200 bg-white py-20">
+            <LoaderCircle
+              className="animate-spin text-teal-700"
+              size={32}
+            />
+          </div>
+        ) : filteredAssignments.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-16 text-center">
+            <ClipboardList
+              size={42}
+              className="mx-auto text-slate-300"
+            />
 
-                  return String(id) === String(assignment._id);
-                }).length;
+            <h3 className="mt-3 font-semibold text-slate-800">
+              No assignments found
+            </h3>
 
-                return (
-                  <div
-                    key={assignment._id}
-                    className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-bold text-slate-900">
-                          {assignment.title}
-                        </h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Try changing your filters or create a new assignment.
+            </p>
 
-                        <span
-                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            assignment.priority === "high"
-                              ? "bg-red-50 text-red-700"
-                              : assignment.priority === "low"
-                              ? "bg-slate-100 text-slate-600"
-                              : "bg-amber-50 text-amber-700"
-                          }`}
-                        >
-                          {assignment.priority || "medium"} priority
-                        </span>
-                      </div>
+            <button
+              onClick={() => {
+                setSearch("");
+                setCourseFilter("all");
+                setStatusFilter("all");
+              }}
+              className="mt-4 text-sm font-semibold text-teal-700 hover:underline"
+            >
+              Clear filters
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {filteredAssignments.map((assignment) => {
+              const count = submissions.filter((item) => {
+                const id =
+                  item.assignment?._id ||
+                  item.assignment?.id ||
+                  item.assignment;
 
-                      <p className="mt-1 text-sm text-teal-700">
-                        {assignment.subject}
-                      </p>
+                return String(id) === String(assignment._id);
+              }).length;
 
-                      <p className="mt-2 line-clamp-2 text-sm text-slate-500">
-                        {assignment.description || "No description provided."}
-                      </p>
+              const status = getAssignmentStatus(assignment);
 
-                      <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
-                        <span className="flex items-center gap-1.5">
-                          <CalendarDays size={14} />
-                          Due: {formatDate(assignment.dueDate)}
-                        </span>
+              return (
+                <article
+                  key={assignment._id}
+                  className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-teal-200 hover:shadow-md"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700">
+                      {assignment.subject || "General"}
+                    </span>
 
-                        <span className="flex items-center gap-1.5">
-                          <Users size={14} />
-                          {count} submissions
-                        </span>
-                      </div>
-                    </div>
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${statusStyle(status)}`}
+                    >
+                      {status}
+                    </span>
+                  </div>
 
+                  <div>
+                    <h2 className="text-base font-bold text-slate-900">
+                      {assignment.title}
+                    </h2>
+
+                    <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500">
+                      {assignment.description ||
+                        "No description provided."}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                    <span className="flex items-center gap-1.5">
+                      <CalendarDays size={14} />
+                      Due: {formatDate(assignment.dueDate)}
+                    </span>
+
+                    <span
+                      className={`rounded-full px-2.5 py-1 font-semibold ${
+                        assignment.priority === "high"
+                          ? "bg-red-50 text-red-700"
+                          : assignment.priority === "low"
+                          ? "bg-slate-100 text-slate-600"
+                          : "bg-amber-50 text-amber-700"
+                      }`}
+                    >
+                      {assignment.priority || "medium"}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-sm">
+                    <span className="flex items-center gap-2 text-slate-500">
+                      <Users size={16} />
+                      Submissions
+                    </span>
+
+                    <span className="font-bold text-slate-800">
+                      {count}
+                    </span>
+                  </div>
+
+                  <div className="mt-auto border-t border-slate-100 pt-3">
                     <button
                       onClick={() => openSubmissions(assignment)}
-                      className="flex shrink-0 items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-800 hover:bg-teal-100"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-800 transition hover:bg-teal-100"
                     >
                       <Eye size={16} />
-                      View submissions
+                      View Submissions
                     </button>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Create Assignment Modal */}
@@ -503,8 +643,9 @@ export default function TeacherAssignments() {
             <div className="flex items-center justify-between border-b border-slate-100 p-5">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">
-                  Create assignment
+                  Create New Assignment
                 </h2>
+
                 <p className="mt-1 text-sm text-slate-500">
                   Add assignment details and select students.
                 </p>
@@ -519,32 +660,30 @@ export default function TeacherAssignments() {
             </div>
 
             <form onSubmit={createAssignment} className="space-y-4 p-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Assignment title *
-                  </label>
-                  <input
-                    required
-                    value={form.title}
-                    onChange={(e) =>
-                      updateForm("title", e.target.value)
-                    }
-                    placeholder="e.g. Mathematics Assignment"
-                    className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-600"
-                  />
-                </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Assignment Title *
+                </label>
 
+                <input
+                  required
+                  value={form.title}
+                  onChange={(e) => updateForm("title", e.target.value)}
+                  placeholder="e.g. Mathematics Assignment"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-600"
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-slate-700">
                     Subject *
                   </label>
+
                   <input
                     required
                     value={form.subject}
-                    onChange={(e) =>
-                      updateForm("subject", e.target.value)
-                    }
+                    onChange={(e) => updateForm("subject", e.target.value)}
                     placeholder="e.g. Mathematics"
                     className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-600"
                   />
@@ -552,16 +691,15 @@ export default function TeacherAssignments() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Due date *
+                    Due Date *
                   </label>
+
                   <input
                     required
                     type="date"
                     min={new Date().toISOString().split("T")[0]}
                     value={form.dueDate}
-                    onChange={(e) =>
-                      updateForm("dueDate", e.target.value)
-                    }
+                    onChange={(e) => updateForm("dueDate", e.target.value)}
                     className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-600"
                   />
                 </div>
@@ -570,11 +708,10 @@ export default function TeacherAssignments() {
                   <label className="mb-1.5 block text-sm font-semibold text-slate-700">
                     Priority
                   </label>
+
                   <select
                     value={form.priority}
-                    onChange={(e) =>
-                      updateForm("priority", e.target.value)
-                    }
+                    onChange={(e) => updateForm("priority", e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-600"
                   >
                     <option value="low">Low</option>
@@ -585,42 +722,41 @@ export default function TeacherAssignments() {
 
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Assign to
+                    Assign To
                   </label>
+
                   <select
                     value={form.audience}
-                    onChange={(e) =>
-                      updateForm("audience", e.target.value)
-                    }
+                    onChange={(e) => updateForm("audience", e.target.value)}
                     className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-teal-600"
                   >
-                    <option value="all">All students</option>
-                    <option value="selected">Selected students</option>
+                    <option value="all">All Students</option>
+                    <option value="selected">Selected Students</option>
                   </select>
                 </div>
+              </div>
 
-                <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                    Description
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={form.description}
-                    onChange={(e) =>
-                      updateForm("description", e.target.value)
-                    }
-                    placeholder="Write assignment instructions..."
-                    className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-600"
-                  />
-                </div>
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                  Instructions / Description
+                </label>
+
+                <textarea
+                  rows={4}
+                  value={form.description}
+                  onChange={(e) => updateForm("description", e.target.value)}
+                  placeholder="Write assignment instructions..."
+                  className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-teal-600"
+                />
               </div>
 
               {form.audience === "selected" && (
                 <div className="rounded-xl border border-slate-200 p-4">
                   <div className="mb-3 flex items-center justify-between">
                     <p className="text-sm font-semibold text-slate-800">
-                      Select students
+                      Select Students
                     </p>
+
                     <span className="text-xs font-semibold text-teal-700">
                       {form.studentIds.length} selected
                     </span>
@@ -645,12 +781,14 @@ export default function TeacherAssignments() {
                           onChange={() => toggleStudent(student._id)}
                           className="h-4 w-4 accent-teal-700"
                         />
+
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-slate-800">
-                            {student.name}
+                            {student.name || "Student"}
                           </p>
+
                           <p className="text-xs text-slate-500">
-                            {student.email}
+                            {student.email || ""}
                           </p>
                         </div>
                       </label>
@@ -682,7 +820,7 @@ export default function TeacherAssignments() {
                   {saving && (
                     <LoaderCircle size={16} className="animate-spin" />
                   )}
-                  Create assignment
+                  Create Assignment
                 </button>
               </div>
             </form>
@@ -697,8 +835,9 @@ export default function TeacherAssignments() {
             <div className="flex items-center justify-between border-b border-slate-100 p-5">
               <div>
                 <h2 className="font-bold text-slate-900">
-                  Submissions
+                  Student Submissions
                 </h2>
+
                 <p className="mt-1 text-sm text-slate-500">
                   {selectedAssignment.title}
                 </p>
@@ -722,9 +861,11 @@ export default function TeacherAssignments() {
                     size={40}
                     className="mx-auto text-slate-300"
                   />
+
                   <p className="mt-3 font-semibold text-slate-800">
                     No submissions yet
                   </p>
+
                   <p className="mt-1 text-sm text-slate-500">
                     Student submissions will appear here.
                   </p>
@@ -740,9 +881,11 @@ export default function TeacherAssignments() {
                         <p className="font-semibold text-slate-900">
                           {submission.student?.name || "Student"}
                         </p>
+
                         <p className="text-sm text-slate-500">
                           {submission.student?.email || ""}
                         </p>
+
                         <p className="mt-2 text-xs text-slate-400">
                           Submitted: {formatDate(submission.submittedAt)}
                         </p>
@@ -757,15 +900,16 @@ export default function TeacherAssignments() {
                       >
                         {submission.status === "reviewed"
                           ? "Reviewed"
-                          : "Pending review"}
+                          : "Pending Review"}
                       </span>
                     </div>
 
                     {submission.answer && (
                       <div className="mt-3 rounded-lg bg-slate-50 p-3">
                         <p className="mb-1 text-xs font-semibold uppercase text-slate-500">
-                          Student answer
+                          Student Answer
                         </p>
+
                         <p className="whitespace-pre-wrap text-sm text-slate-700">
                           {submission.answer}
                         </p>
@@ -777,15 +921,15 @@ export default function TeacherAssignments() {
                         <p className="mb-2 text-xs font-semibold text-slate-600">
                           Attachments
                         </p>
+
                         <div className="flex flex-wrap gap-2">
                           {submission.attachments.map((file, index) => (
                             <button
                               key={index}
-                              onClick={() =>
-                                downloadAttachment(submission, index)
-                              }
+                              onClick={() => downloadAttachment(submission, index)}
                               className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-teal-700 hover:bg-teal-50"
                             >
+                              <FileText size={13} className="mr-1 inline" />
                               {file.originalName ||
                                 file.name ||
                                 `Attachment ${index + 1}`}
@@ -800,6 +944,7 @@ export default function TeacherAssignments() {
                         <p className="font-semibold text-green-800">
                           Grade: {submission.grade ?? "Not graded"}
                         </p>
+
                         {submission.feedback && (
                           <p className="mt-1 text-green-700">
                             {submission.feedback}
@@ -821,8 +966,8 @@ export default function TeacherAssignments() {
                       >
                         <MessageSquare size={15} />
                         {submission.status === "reviewed"
-                          ? "Edit review"
-                          : "Review submission"}
+                          ? "Edit Review"
+                          : "Review Submission"}
                       </button>
                     </div>
                   </div>
@@ -845,6 +990,7 @@ export default function TeacherAssignments() {
                     <label className="mb-1 block text-sm font-semibold text-slate-700">
                       Grade (0–100)
                     </label>
+
                     <input
                       type="number"
                       min="0"
@@ -866,6 +1012,7 @@ export default function TeacherAssignments() {
                     <label className="mb-1 block text-sm font-semibold text-slate-700">
                       Feedback
                     </label>
+
                     <input
                       value={reviewForm.feedback}
                       onChange={(e) =>
@@ -897,7 +1044,7 @@ export default function TeacherAssignments() {
                     {saving && (
                       <LoaderCircle size={16} className="animate-spin" />
                     )}
-                    Send result
+                    Send Result
                   </button>
                 </div>
               </form>
