@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import {
   Plus,
@@ -10,7 +11,6 @@ import {
   CalendarDays,
   Clock,
   CheckCircle2,
-  AlertCircle,
   MessageSquare,
   Download,
   RefreshCw,
@@ -362,12 +362,12 @@ function Assignments() {
   };
 
   const inputClass =
-    "w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#2563EB] focus:ring-2 focus:ring-[#2563EB]/15";
+    "w-full min-w-0 rounded-xl border border-[#D5E9E5] bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#087E78] focus:ring-2 focus:ring-[#087E78]/15";
 
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-[#2563EB]" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-[#DCECE9] border-t-[#087E78]" />
       </div>
     );
   }
@@ -377,14 +377,14 @@ function Assignments() {
     : null;
 
   return (
-    <div className="w-full min-w-0 space-y-5 pb-10 sm:space-y-6">
-      {/* Top Section Header (matches Scholliy bar + badge) */}
-      <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <div className="w-full min-w-0 space-y-5 pb-10">
+      {/* Header */}
+      <div className="flex min-w-0 flex-col gap-4 rounded-2xl border border-[#DCECE9] bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex items-center gap-3">
-          <span className="h-7 w-1.5 rounded-full bg-[#2563EB]" />
+          <span className="h-8 w-1.5 rounded-full bg-[#087E78]" />
           <div>
             <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
-              Assignment
+              Assignments
             </h1>
             <p className="text-xs text-slate-500">
               Manage assignments, submissions and feedback.
@@ -393,17 +393,17 @@ function Assignments() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700">
-            <FileText size={15} className="text-slate-500" />
+          <div className="flex items-center gap-2 rounded-lg border border-[#DCECE9] bg-[#F5FAF9] px-3 py-2 text-xs font-semibold text-slate-700">
+            <FileText size={15} className="text-[#087E78]" />
             <span>Total Assignments</span>
-            <span className="rounded-md bg-[#2563EB] px-2 py-0.5 text-white">
+            <span className="rounded-md bg-[#087E78] px-2 py-0.5 text-white">
               {stats.total}
             </span>
           </div>
 
           <button
             onClick={openCreateForm}
-            className="flex items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#1D4ED8] sm:text-sm"
+            className="flex items-center justify-center gap-1.5 rounded-lg bg-[#087E78] px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#075E59] sm:text-sm"
           >
             <Plus size={16} />
             New Assignment
@@ -411,8 +411,8 @@ function Assignments() {
         </div>
       </div>
 
-      {/* Segmented Status Tabs (matches To Do / In Progress / Submit) */}
-      <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xs sm:grid-cols-4">
+      {/* Status Tabs */}
+      <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[#DCECE9] bg-white p-2 shadow-sm sm:grid-cols-4">
         {statusTabs.map((tab) => {
           const active = filter === tab.key;
           const count =
@@ -430,12 +430,18 @@ function Assignments() {
               onClick={() => setFilter(tab.key)}
               className={`flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
                 active
-                  ? "bg-slate-200/90 text-slate-900 shadow-2xs"
-                  : "bg-slate-50/70 text-slate-600 hover:bg-slate-100"
+                  ? "bg-[#E6F4F2] text-[#075E59] shadow-sm"
+                  : "bg-[#F8FBFA] text-slate-600 hover:bg-[#EFF7F5] hover:text-[#087E78]"
               }`}
             >
               <span>{tab.label}</span>
-              <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600">
+              <span
+                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                  active
+                    ? "bg-white text-[#087E78]"
+                    : "bg-[#EAF3F1] text-slate-600"
+                }`}
+              >
                 {count}
               </span>
             </button>
@@ -443,8 +449,8 @@ function Assignments() {
         })}
       </div>
 
-      {/* Compact Search & Refresh Row */}
-      <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:p-4">
+      {/* Search and Refresh */}
+      <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-[#DCECE9] bg-white p-3.5 shadow-sm sm:flex-row sm:items-center sm:p-4">
         <div className="relative min-w-0 flex-1">
           <Search
             size={17}
@@ -453,21 +459,21 @@ function Assignments() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search here..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-4 text-sm text-slate-900 outline-none transition focus:border-[#2563EB] focus:bg-white"
+            placeholder="Search assignments..."
+            className="w-full rounded-xl border border-[#DCECE9] bg-[#F8FBFA] py-2.5 pl-10 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#087E78] focus:bg-white"
           />
         </div>
 
         <button
           onClick={loadAssignments}
-          className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-[#2563EB]"
+          className="flex items-center justify-center gap-2 rounded-xl border border-[#DCECE9] bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-[#F0F8F6] hover:text-[#087E78]"
         >
           <RefreshCw size={15} />
           Refresh
         </button>
       </div>
 
-      {/* Error / Success Messages */}
+      {/* Messages */}
       {error && (
         <div className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <span className="break-words">{error}</span>
@@ -492,11 +498,11 @@ function Assignments() {
         </div>
       )}
 
-      {/* Assignment Grid (matches 3-column Scholliy cards) */}
+      {/* Assignment Grid */}
       {filteredAssignments.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center sm:px-6 sm:py-16">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50">
-            <FileText size={25} className="text-[#2563EB]" />
+        <div className="rounded-2xl border border-dashed border-[#C9DFDA] bg-white px-5 py-14 text-center sm:px-6 sm:py-16">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E6F4F2]">
+            <FileText size={25} className="text-[#087E78]" />
           </div>
           <h3 className="mt-4 text-lg font-bold text-slate-900">
             No assignments found
@@ -506,13 +512,13 @@ function Assignments() {
           </p>
           <button
             onClick={openCreateForm}
-            className="mt-5 w-full rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#1D4ED8] sm:w-auto"
+            className="mt-5 w-full rounded-xl bg-[#087E78] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#075E59] sm:w-auto"
           >
             Create Assignment
           </button>
         </div>
       ) : (
-        <div className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filteredAssignments.map((assignment) => {
             const submission = submissions[assignment._id];
             const teacher =
@@ -529,10 +535,10 @@ function Assignments() {
             return (
               <article
                 key={assignment._id}
-                className="flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.12)] transition hover:border-blue-200 hover:shadow-[0_12px_28px_-12px_rgba(37,99,235,0.18)]"
+                className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#DCECE9] bg-white p-5 shadow-sm transition hover:border-[#A9D3CB] hover:shadow-md"
               >
                 <div>
-                  {/* Card Header: Title + Assigned Date + Edit/Delete */}
+                  {/* Card Header */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h3 className="truncate text-base font-bold text-slate-900">
@@ -550,7 +556,7 @@ function Assignments() {
                       </span>
                       <button
                         onClick={() => openEditForm(assignment)}
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-blue-50 hover:text-[#2563EB]"
+                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-[#E6F4F2] hover:text-[#087E78]"
                         title="Edit assignment"
                       >
                         <Pencil size={14} />
@@ -571,15 +577,15 @@ function Assignments() {
                       "Complete and submit this assignment before the due date."}
                   </p>
 
-                  {/* Pill Badges (matches mint Marks/Priority + amber Deadline / lavender Submitted) */}
+                  {/* Badges */}
                   <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100/90 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 capitalize">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[#E6F4F2] px-2.5 py-1 text-[11px] font-semibold text-[#087E78] capitalize">
                       <Clock size={12} />
                       {assignment.priority || "medium"} Priority
                     </span>
 
                     {hasSubmission ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-violet-100 px-2.5 py-1 text-[11px] font-semibold text-violet-700">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#E6F4F2] px-2.5 py-1 text-[11px] font-semibold text-[#087E78]">
                         <CheckCircle2 size={12} />
                         Submitted · {formatDate(submission?.submittedAt || assignment.dueDate)}
                       </span>
@@ -597,47 +603,47 @@ function Assignments() {
                     )}
                   </div>
 
-                  {/* Progress Bar */}
+                  {/* Progress */}
                   <div className="mt-4">
                     <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-slate-500">
                       <span>Assignment Progress</span>
-                      <span className="font-semibold text-emerald-600">
+                      <span className="font-semibold text-[#087E78]">
                         {progress}%
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#EAF3F1]">
                       <div
                         className={`h-full rounded-full transition-all ${
                           hasSubmission
-                            ? "bg-emerald-500"
+                            ? "bg-[#087E78]"
                             : assignment.status === "late"
                             ? "bg-amber-500"
-                            : "bg-[#2563EB]"
+                            : "bg-[#0D9488]"
                         }`}
                         style={{ width: `${progress}%` }}
                       />
                     </div>
                   </div>
 
-                  {/* Optional Grade/Feedback Preview */}
+                  {/* Grade */}
                   {submission &&
-                    (submission.grade !== null &&
-                      submission.grade !== undefined) && (
-                      <div className="mt-3 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-1.5 text-xs">
+                    submission.grade !== null &&
+                    submission.grade !== undefined && (
+                      <div className="mt-3 flex items-center justify-between rounded-lg bg-[#F5FAF9] px-3 py-1.5 text-xs">
                         <span className="font-medium text-slate-500">
                           Grade
                         </span>
-                        <span className="font-bold text-[#2563EB]">
+                        <span className="font-bold text-[#087E78]">
                           {submission.grade}/100
                         </span>
                       </div>
                     )}
                 </div>
 
-                {/* Card Footer: Teacher + Action Pill */}
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
+                {/* Card Footer */}
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#EAF1EF] pt-3.5">
                   <div className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
-                    <GraduationCap size={14} className="shrink-0 text-slate-400" />
+                    <GraduationCap size={14} className="shrink-0 text-[#087E78]" />
                     <span className="truncate">
                       {teacher || "No teacher assigned"}
                     </span>
@@ -646,7 +652,7 @@ function Assignments() {
                   {hasSubmission ? (
                     <button
                       onClick={() => openFeedback(assignment)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-200"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#E6F4F2] px-3 py-1.5 text-xs font-semibold text-[#087E78] transition hover:bg-[#D5ECE7]"
                     >
                       <MessageSquare size={13} />
                       Completed
@@ -654,7 +660,7 @@ function Assignments() {
                   ) : (
                     <button
                       onClick={() => openSubmitModal(assignment)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#2563EB] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1D4ED8]"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#087E78] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#075E59]"
                     >
                       <Upload size={13} />
                       Submit
@@ -669,10 +675,10 @@ function Assignments() {
 
       {/* Create / Edit Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-xs sm:p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-sm sm:p-5">
           <form
             onSubmit={handleFormSubmit}
-            className="my-auto max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-6"
+            className="my-auto max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#DCECE9] bg-white p-4 shadow-2xl sm:p-6"
           >
             <div className="mb-5 flex items-start justify-between gap-3">
               <div>
@@ -686,7 +692,7 @@ function Assignments() {
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+                className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-[#E6F4F2] hover:text-[#087E78]"
               >
                 <X size={20} />
               </button>
@@ -796,18 +802,18 @@ function Assignments() {
               </div>
             </div>
 
-            <div className="mt-6 flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+            <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#EAF1EF] pt-4 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="w-full rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 sm:w-auto"
+                className="w-full rounded-xl border border-[#DCECE9] px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-[#F5FAF9] sm:w-auto"
               >
                 Cancel
               </button>
               <button
                 disabled={saving}
                 type="submit"
-                className="w-full rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#1D4ED8] disabled:opacity-60 sm:w-auto"
+                className="w-full rounded-xl bg-[#087E78] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#075E59] disabled:opacity-60 sm:w-auto"
               >
                 {saving ? "Saving..." : editingId ? "Update" : "Create"}
               </button>
@@ -818,10 +824,10 @@ function Assignments() {
 
       {/* Submission Modal */}
       {submitAssignment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-xs sm:p-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-sm sm:p-5">
           <form
             onSubmit={handleSubmission}
-            className="my-auto max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-6"
+            className="my-auto max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#DCECE9] bg-white p-4 shadow-2xl sm:p-6"
           >
             <div className="mb-5 flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -835,7 +841,7 @@ function Assignments() {
               <button
                 type="button"
                 onClick={() => setSubmitAssignment(null)}
-                className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+                className="shrink-0 rounded-lg p-2 text-slate-400 transition hover:bg-[#E6F4F2] hover:text-[#087E78]"
               >
                 <X size={20} />
               </button>
@@ -859,8 +865,8 @@ function Assignments() {
               <label className="mb-2 block text-sm font-semibold text-slate-900">
                 Attach files
               </label>
-              <label className="flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed border-slate-200 p-5 text-center transition hover:border-[#2563EB] hover:bg-blue-50/40 sm:p-6">
-                <Upload size={24} className="text-[#2563EB]" />
+              <label className="flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed border-[#C9DFDA] p-5 text-center transition hover:border-[#087E78] hover:bg-[#F0F8F6] sm:p-6">
+                <Upload size={24} className="text-[#087E78]" />
                 <span className="mt-2 text-sm font-semibold text-slate-900">
                   Click to upload files
                 </span>
@@ -881,7 +887,7 @@ function Assignments() {
                   {selectedFiles.map((file, index) => (
                     <div
                       key={`${file.name}-${index}`}
-                      className="flex min-w-0 items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-sm"
+                      className="flex min-w-0 items-center justify-between gap-3 rounded-lg bg-[#F5FAF9] px-3 py-2 text-sm"
                     >
                       <span className="min-w-0 truncate text-slate-900">
                         {file.name}
@@ -903,18 +909,18 @@ function Assignments() {
               )}
             </div>
 
-            <div className="mt-6 flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+            <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#EAF1EF] pt-4 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => setSubmitAssignment(null)}
-                className="w-full rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 sm:w-auto"
+                className="w-full rounded-xl border border-[#DCECE9] px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-[#F5FAF9] sm:w-auto"
               >
                 Cancel
               </button>
               <button
                 disabled={submitting}
                 type="submit"
-                className="w-full rounded-xl bg-[#2563EB] px-5 py-3 text-sm font-semibold text-white hover:bg-[#1D4ED8] disabled:opacity-60 sm:w-auto"
+                className="w-full rounded-xl bg-[#087E78] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#075E59] disabled:opacity-60 sm:w-auto"
               >
                 {submitting ? "Submitting..." : "Submit Assignment"}
               </button>
@@ -925,9 +931,9 @@ function Assignments() {
 
       {/* Submission Details / Feedback Modal */}
       {feedbackAssignment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-xs sm:p-5">
-          <div className="my-auto max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-sm sm:p-5">
+          <div className="my-auto max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#DCECE9] bg-white p-5 shadow-2xl sm:p-6">
+            <div className="flex items-start justify-between gap-3 border-b border-[#EAF1EF] pb-4">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">
                   Submission &amp; Feedback
@@ -938,7 +944,7 @@ function Assignments() {
               </div>
               <button
                 onClick={() => setFeedbackAssignment(null)}
-                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-[#E6F4F2] hover:text-[#087E78]"
               >
                 <X size={20} />
               </button>
@@ -946,7 +952,7 @@ function Assignments() {
 
             {feedbackLoading ? (
               <div className="flex justify-center py-10">
-                <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-200 border-t-[#2563EB]" />
+                <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#DCECE9] border-t-[#087E78]" />
               </div>
             ) : !activeFeedbackSubmission ? (
               <p className="py-8 text-center text-sm text-slate-500">
@@ -954,7 +960,7 @@ function Assignments() {
               </p>
             ) : (
               <div className="mt-4 space-y-4 text-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F5FAF9] p-3.5">
                   <span className="font-medium text-slate-600">
                     Status:{" "}
                     <strong className="capitalize text-slate-900">
@@ -963,7 +969,7 @@ function Assignments() {
                   </span>
                   {activeFeedbackSubmission.grade !== null &&
                     activeFeedbackSubmission.grade !== undefined && (
-                      <span className="rounded-lg bg-emerald-100 px-3 py-1 font-bold text-emerald-700">
+                      <span className="rounded-lg bg-[#E6F4F2] px-3 py-1 font-bold text-[#087E78]">
                         Grade: {activeFeedbackSubmission.grade}/100
                       </span>
                     )}
@@ -974,7 +980,7 @@ function Assignments() {
                     <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
                       Submitted Answer
                     </p>
-                    <div className="whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-slate-700">
+                    <div className="whitespace-pre-wrap rounded-xl border border-[#DCECE9] bg-[#F8FBFA] p-3.5 text-slate-700">
                       {activeFeedbackSubmission.answer}
                     </div>
                   </div>
@@ -993,7 +999,7 @@ function Assignments() {
                           onClick={() =>
                             downloadAttachment(feedbackAssignment._id, idx)
                           }
-                          className="flex w-full items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-left text-xs font-semibold text-[#2563EB] hover:bg-blue-50"
+                          className="flex w-full items-center justify-between rounded-xl border border-[#DCECE9] px-3.5 py-2.5 text-left text-xs font-semibold text-[#087E78] transition hover:bg-[#F0F8F6]"
                         >
                           <span className="truncate">
                             {file.originalName || file.name || `Attachment ${idx + 1}`}
@@ -1010,7 +1016,7 @@ function Assignments() {
                     <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
                       Teacher Feedback
                     </p>
-                    <div className="rounded-xl border border-blue-100 bg-blue-50/60 p-3.5 text-slate-800">
+                    <div className="rounded-xl border border-[#C9DFDA] bg-[#F0F8F6] p-3.5 text-slate-800">
                       {activeFeedbackSubmission.feedback}
                     </div>
                   </div>
@@ -1023,8 +1029,8 @@ function Assignments() {
 
       {/* Delete Confirmation Modal */}
       {deleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-xs sm:p-4">
-          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-2xl sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm sm:p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-[#DCECE9] bg-white p-5 text-center shadow-2xl sm:p-6">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600">
               <Trash2 size={22} />
             </div>
@@ -1037,14 +1043,14 @@ function Assignments() {
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <button
                 onClick={() => setDeleteId(null)}
-                className="flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                className="flex-1 rounded-xl border border-[#DCECE9] py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-[#F5FAF9]"
               >
                 Cancel
               </button>
               <button
                 disabled={deleting}
                 onClick={handleDelete}
-                className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
               >
                 {deleting ? "Deleting..." : "Delete"}
               </button>
