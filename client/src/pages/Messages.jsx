@@ -6,17 +6,43 @@ import {
   Plus,
   Send,
   ArrowLeft,
-  MoreVertical,
-  User,
   RefreshCw,
   Check,
   CheckCheck,
-  Users,
   X,
+  User,
+  Users,
+  LoaderCircle,
+  MessagesSquare,
+  ArrowUpRight,
 } from "lucide-react";
 
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+
+function Avatar({ person, size = "md" }) {
+  const sizes = {
+    sm: "h-9 w-9 text-xs",
+    md: "h-11 w-11 text-sm",
+    lg: "h-12 w-12 text-base",
+  };
+
+  return (
+    <div
+      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-light font-bold text-primary dark:bg-primary/20 ${sizes[size]}`}
+    >
+      {person?.avatar ? (
+        <img
+          src={person.avatar}
+          alt={person.name || "User"}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        person?.name?.charAt(0)?.toUpperCase() || <User size={18} />
+      )}
+    </div>
+  );
+}
 
 function Messages() {
   const { user } = useAuth();
@@ -37,6 +63,7 @@ function Messages() {
   const [error, setError] = useState("");
 
   const bottomRef = useRef(null);
+  const messageInputRef = useRef(null);
 
   const getOtherParticipant = (conversation) => {
     return conversation.participants?.find(
@@ -116,6 +143,7 @@ function Messages() {
 
   useEffect(() => {
     if (selectedConversation?._id) {
+      setMessages([]);
       loadMessages(selectedConversation._id);
     }
   }, [selectedConversation?._id]);
@@ -187,6 +215,7 @@ function Messages() {
       setMessageText("");
 
       await loadConversations();
+      messageInputRef.current?.focus();
     } catch (err) {
       setError(
         err.response?.data?.message || "Message could not be sent."
@@ -199,10 +228,11 @@ function Messages() {
   const filteredConversations = useMemo(() => {
     return conversations.filter((conversation) => {
       const person = getOtherParticipant(conversation);
+      const searchText = search.toLowerCase();
 
       return (
-        person?.name?.toLowerCase().includes(search.toLowerCase()) ||
-        conversation.lastMessage?.toLowerCase().includes(search.toLowerCase())
+        person?.name?.toLowerCase().includes(searchText) ||
+        conversation.lastMessage?.toLowerCase().includes(searchText)
       );
     });
   }, [conversations, search, currentUserId]);
@@ -213,144 +243,184 @@ function Messages() {
 
   const selectedPerson = selectedConversation
     ? getOtherParticipant(selectedConversation) ||
-      teachers.find(
-        (teacher) =>
-          selectedConversation.participants?.some(
-            (participant) =>
-              String(participant._id || participant.id) ===
-              String(teacher._id)
-          )
+      teachers.find((teacher) =>
+        selectedConversation.participants?.some(
+          (participant) =>
+            String(participant._id || participant.id) ===
+            String(teacher._id)
+        )
       )
     : null;
 
   return (
-    <div className="min-h-[calc(100vh-100px)]">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-            Messages
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Communicate with your classmates and teachers.
-          </p>
+    <div className="w-full min-w-0 space-y-5 pb-8">
+
+      {/* PAGE HEADER */}
+
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary dark:bg-primary/15">
+              <MessagesSquare size={20} />
+            </div>
+
+            <div>
+              <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
+                Messages
+              </h1>
+              <p className="mt-0.5 text-xs text-text-secondary sm:text-sm">
+                Stay connected with your teachers.
+              </p>
+            </div>
+          </div>
         </div>
 
         <button
-          onClick={() => setShowNewChat(true)}
-          className="flex items-center gap-2 rounded-xl bg-[#087E78] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#06635f]"
+          onClick={() => {
+            setTeacherSearch("");
+            setShowNewChat(true);
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover sm:w-auto sm:py-2.5"
         >
-          <Plus size={18} />
+          <Plus size={17} />
           New Message
         </button>
       </div>
 
+      {/* ERROR */}
+
       {error && (
-        <div className="mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-          {error}
-          <button onClick={() => setError("")}>
-            <X size={17} />
+        <div className="flex items-start justify-between gap-3 rounded-xl border border-danger/20 bg-danger-light p-3 text-sm text-danger dark:bg-danger/10">
+          <div className="flex min-w-0 items-start gap-2">
+            <MessageCircle size={17} className="mt-0.5 shrink-0" />
+            <span className="break-words">{error}</span>
+          </div>
+
+          <button
+            onClick={() => setError("")}
+            className="shrink-0 rounded-lg p-1 hover:bg-danger/10"
+          >
+            <X size={16} />
           </button>
         </div>
       )}
 
-      <div className="grid h-[calc(100vh-220px)] min-h-[520px] grid-cols-1 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm lg:grid-cols-[340px_1fr]">
-        {/* Conversation Sidebar */}
+      {/* MESSAGES LAYOUT */}
+
+      <div className="grid h-[calc(100dvh-235px)] min-h-[480px] max-h-[850px] min-w-0 grid-cols-1 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)]">
+
+        {/* CONVERSATION SIDEBAR */}
+
         <div
-          className={`flex min-h-0 flex-col border-r border-gray-100 ${
-            selectedConversation ? "hidden lg:flex" : "flex"
+          className={`min-h-0 min-w-0 flex-col border-border bg-surface lg:flex lg:border-r ${
+            selectedConversation ? "hidden" : "flex"
           }`}
         >
-          <div className="border-b border-gray-100 p-4">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-bold text-gray-900">
-                All Conversations
-              </h2>
+          {/* SIDEBAR HEADER */}
+
+          <div className="border-b border-border p-4">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-text-primary">
+                  All Conversations
+                </h2>
+                <p className="mt-1 text-xs text-text-secondary">
+                  {conversations.length} conversations
+                </p>
+              </div>
+
               <button
                 onClick={loadConversations}
-                className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-[#087E78]"
-                title="Refresh"
+                title="Refresh conversations"
+                className="rounded-lg border border-border p-2 text-text-secondary transition hover:bg-page hover:text-primary"
               >
-                <RefreshCw size={17} />
+                <RefreshCw size={16} />
               </button>
             </div>
 
             <div className="relative">
               <Search
-                size={17}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
               />
+
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search conversations..."
-                className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[#087E78] focus:bg-white"
+                className="w-full rounded-xl border border-border bg-page py-2.5 pl-9 pr-3 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10"
               />
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
+          {/* CONVERSATION LIST */}
+
+          <div className="min-h-0 flex-1 overflow-y-auto">
             {loading ? (
-              <div className="flex justify-center py-12">
-                <RefreshCw className="animate-spin text-[#087E78]" />
+              <div className="flex h-48 items-center justify-center">
+                <LoaderCircle
+                  className="animate-spin text-primary"
+                  size={25}
+                />
               </div>
             ) : filteredConversations.length === 0 ? (
-              <div className="px-6 py-14 text-center">
-                <MessageCircle
-                  size={35}
-                  className="mx-auto mb-3 text-gray-300"
-                />
-                <p className="font-semibold text-gray-700">
+              <div className="flex flex-col items-center px-5 py-14 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-light text-primary dark:bg-primary/15">
+                  <MessageCircle size={25} />
+                </div>
+
+                <p className="mt-4 text-sm font-semibold text-text-primary">
                   No conversations yet
                 </p>
-                <p className="mt-1 text-sm text-gray-400">
-                  Start a new conversation.
+
+                <p className="mt-1 text-xs leading-5 text-text-secondary">
+                  Start a new conversation with your teacher.
                 </p>
+
+                <button
+                  onClick={() => setShowNewChat(true)}
+                  className="mt-4 text-xs font-semibold text-primary hover:underline"
+                >
+                  Start a conversation
+                </button>
               </div>
             ) : (
               filteredConversations.map((conversation) => {
                 const person = getOtherParticipant(conversation);
                 const unread = getUnreadCount(conversation);
+                const isSelected =
+                  selectedConversation?._id === conversation._id;
 
                 return (
                   <button
                     key={conversation._id}
                     onClick={() => openConversation(conversation)}
-                    className={`flex w-full items-center gap-3 border-b border-gray-50 p-4 text-left transition hover:bg-gray-50 ${
-                      selectedConversation?._id === conversation._id
-                        ? "bg-[#eaf5f3]"
-                        : ""
+                    className={`flex w-full min-w-0 items-center gap-3 border-b border-border/70 p-4 text-left transition ${
+                      isSelected
+                        ? "bg-primary-light/70 dark:bg-primary/10"
+                        : "hover:bg-page"
                     }`}
                   >
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e6f4f2] font-bold text-[#087E78]">
-                      {person?.avatar ? (
-                        <img
-                          src={person.avatar}
-                          alt={person.name}
-                          className="h-full w-full rounded-full object-cover"
-                        />
-                      ) : (
-                        person?.name?.charAt(0)?.toUpperCase() || <User />
-                      )}
-                    </div>
+                    <Avatar person={person} size="lg" />
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="truncate text-sm font-semibold text-gray-900">
+                        <p className="truncate text-sm font-semibold text-text-primary">
                           {person?.name || "Unknown User"}
                         </p>
 
                         {unread > 0 && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#087E78] px-1.5 text-xs font-bold text-white">
-                            {unread}
+                          <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-white">
+                            {unread > 99 ? "99+" : unread}
                           </span>
                         )}
                       </div>
 
-                      <p className="mt-1 truncate text-xs text-gray-500">
+                      <p className="mt-1 truncate text-xs text-text-secondary">
                         {conversation.lastMessage || "Start chatting"}
                       </p>
 
-                      <p className="mt-1 text-[11px] capitalize text-[#087E78]">
+                      <p className="mt-1 text-[10px] capitalize text-primary">
                         {person?.role || "User"}
                       </p>
                     </div>
@@ -359,231 +429,294 @@ function Messages() {
               })
             )}
           </div>
+
+          {/* SIDEBAR FOOTER */}
+
+          <div className="border-t border-border bg-page/70 px-4 py-3">
+            <div className="flex items-center gap-2 text-xs text-text-secondary">
+              <Users size={15} />
+              <span>Connect with your teachers</span>
+            </div>
+          </div>
         </div>
 
-        {/* Chat Area */}
+        {/* CHAT AREA */}
+
         <div
-          className={`min-h-0 flex-col ${
+          className={`min-h-0 min-w-0 flex-col bg-page/50 ${
             selectedConversation ? "flex" : "hidden lg:flex"
           }`}
         >
           {selectedConversation ? (
             <>
-              <div className="flex items-center gap-3 border-b border-gray-100 px-4 py-3 sm:px-6">
+              {/* CHAT HEADER */}
+
+              <div className="flex min-w-0 items-center gap-3 border-b border-border bg-surface px-3 py-3 sm:px-5">
                 <button
                   onClick={() => setSelectedConversation(null)}
-                  className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden"
+                  className="rounded-lg p-2 text-text-secondary transition hover:bg-page lg:hidden"
+                  title="Back to conversations"
                 >
-                  <ArrowLeft size={20} />
+                  <ArrowLeft size={19} />
                 </button>
 
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e6f4f2] font-bold text-[#087E78]">
-                  {selectedPerson?.avatar ? (
-                    <img
-                      src={selectedPerson.avatar}
-                      alt={selectedPerson.name}
-                      className="h-full w-full rounded-full object-cover"
-                    />
-                  ) : (
-                    selectedPerson?.name?.charAt(0)?.toUpperCase() || <User />
-                  )}
-                </div>
+                <Avatar person={selectedPerson} />
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-bold text-gray-900">
+                  <p className="truncate text-sm font-bold text-text-primary">
                     {selectedPerson?.name || "Conversation"}
                   </p>
-                  <p className="text-xs capitalize text-gray-500">
+                  <p className="mt-0.5 text-xs capitalize text-text-secondary">
                     {selectedPerson?.role || "User"}
                   </p>
                 </div>
 
-                <MoreVertical className="text-gray-400" size={20} />
+                <div className="hidden items-center gap-2 rounded-full bg-success-light px-3 py-1.5 text-[11px] font-medium text-success dark:bg-success/10 sm:flex">
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" />
+                  Conversation
+                </div>
               </div>
 
-              <div className="flex-1 space-y-4 overflow-y-auto bg-[#f8faf9] p-4 sm:p-6">
-                {messageLoading ? (
-                  <div className="flex justify-center py-10">
-                    <RefreshCw className="animate-spin text-[#087E78]" />
-                  </div>
-                ) : messages.length === 0 ? (
-                  <div className="py-16 text-center">
-                    <MessageCircle
-                      size={38}
-                      className="mx-auto mb-3 text-gray-300"
-                    />
-                    <p className="font-semibold text-gray-600">
-                      No messages yet
-                    </p>
-                    <p className="mt-1 text-sm text-gray-400">
-                      Send the first message.
-                    </p>
-                  </div>
-                ) : (
-                  messages.map((message) => {
-                    const isMine =
-                      String(
-                        message.sender?._id || message.sender
-                      ) === String(currentUserId);
+              {/* CHAT MESSAGES */}
 
-                    return (
-                      <div
-                        key={message._id}
-                        className={`flex ${isMine ? "justify-end" : "justify-start"}`}
-                      >
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-5 lg:p-6">
+                <div className="mx-auto max-w-2xl">
+                  {messageLoading ? (
+                    <div className="flex h-48 items-center justify-center">
+                      <LoaderCircle
+                        className="animate-spin text-primary"
+                        size={25}
+                      />
+                    </div>
+                  ) : messages.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-16 text-center">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-light text-primary dark:bg-primary/15">
+                        <MessageCircle size={29} />
+                      </div>
+
+                      <h3 className="mt-4 text-sm font-bold text-text-primary">
+                        No messages yet
+                      </h3>
+
+                      <p className="mt-1 text-xs text-text-secondary">
+                        Send the first message to start chatting.
+                      </p>
+                    </div>
+                  ) : (
+                    messages.map((message) => {
+                      const isMine =
+                        String(
+                          message.sender?._id || message.sender
+                        ) === String(currentUserId);
+
+                      return (
                         <div
-                          className={`max-w-[85%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[70%] ${
-                            isMine
-                              ? "rounded-br-sm bg-[#087E78] text-white"
-                              : "rounded-bl-sm border border-gray-100 bg-white text-gray-800"
+                          key={message._id}
+                          className={`mb-4 flex ${
+                            isMine ? "justify-end" : "justify-start"
                           }`}
                         >
-                          <p className="whitespace-pre-wrap break-words text-sm">
-                            {message.content}
-                          </p>
-
                           <div
-                            className={`mt-2 flex items-center justify-end gap-1 text-[10px] ${
-                              isMine ? "text-white/70" : "text-gray-400"
+                            className={`max-w-[88%] rounded-2xl px-3.5 py-3 shadow-sm sm:max-w-[75%] sm:px-4 ${
+                              isMine
+                                ? "rounded-br-sm bg-primary text-white"
+                                : "rounded-bl-sm border border-border bg-surface text-text-primary"
                             }`}
                           >
-                            {new Date(message.createdAt).toLocaleTimeString(
-                              [],
-                              {
+                            <p className="whitespace-pre-wrap break-words text-sm leading-6">
+                              {message.content}
+                            </p>
+
+                            <div
+                              className={`mt-2 flex items-center justify-end gap-1 text-[10px] ${
+                                isMine
+                                  ? "text-white/70"
+                                  : "text-text-secondary"
+                              }`}
+                            >
+                              {new Date(
+                                message.createdAt
+                              ).toLocaleTimeString([], {
                                 hour: "2-digit",
                                 minute: "2-digit",
-                              }
-                            )}
+                              })}
 
-                            {isMine &&
-                              (message.isRead ? (
-                                <CheckCheck size={14} />
-                              ) : (
-                                <Check size={14} />
-                              ))}
+                              {isMine &&
+                                (message.isRead ? (
+                                  <CheckCheck size={13} />
+                                ) : (
+                                  <Check size={13} />
+                                ))}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })
-                )}
+                      );
+                    })
+                  )}
+                </div>
 
                 <div ref={bottomRef} />
               </div>
 
+              {/* MESSAGE INPUT */}
+
               <form
                 onSubmit={sendMessage}
-                className="flex items-center gap-3 border-t border-gray-100 bg-white p-3 sm:p-4"
+                className="flex items-center gap-2 border-t border-border bg-surface p-3 sm:gap-3 sm:p-4"
               >
                 <input
+                  ref={messageInputRef}
                   value={messageText}
                   onChange={(e) => setMessageText(e.target.value)}
                   placeholder="Write a message..."
                   maxLength={5000}
-                  className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#087E78] focus:bg-white"
+                  className="min-w-0 flex-1 rounded-xl border border-border bg-page px-3 py-3 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10 sm:px-4"
                 />
 
                 <button
                   type="submit"
                   disabled={!messageText.trim() || sending}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#087E78] text-white transition hover:bg-[#06635f] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  title="Send message"
                 >
-                  <Send size={18} />
+                  {sending ? (
+                    <LoaderCircle size={18} className="animate-spin" />
+                  ) : (
+                    <Send size={18} />
+                  )}
                 </button>
               </form>
             </>
           ) : (
             <div className="hidden flex-1 flex-col items-center justify-center p-8 text-center lg:flex">
-              <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-[#e6f4f2] text-[#087E78]">
-                <MessageCircle size={38} />
+              <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-primary-light text-primary dark:bg-primary/15">
+                <MessagesSquare size={36} />
               </div>
-              <h3 className="text-xl font-bold text-gray-800">
+
+              <h3 className="mt-5 text-lg font-bold text-text-primary">
                 Your Messages
               </h3>
-              <p className="mt-2 max-w-sm text-sm text-gray-500">
-                Select a conversation or start a new chat to communicate.
+
+              <p className="mt-2 max-w-sm text-sm leading-6 text-text-secondary">
+                Select a conversation from the sidebar or start a new chat
+                with your teacher.
               </p>
+
               <button
                 onClick={() => setShowNewChat(true)}
-                className="mt-6 flex items-center gap-2 rounded-xl bg-[#087E78] px-5 py-3 text-sm font-semibold text-white hover:bg-[#06635f]"
+                className="mt-6 flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
               >
                 <Plus size={17} />
                 Start a Conversation
+                <ArrowUpRight size={15} />
               </button>
             </div>
           )}
         </div>
       </div>
 
-      {/* New Conversation Modal */}
+      {/* NEW CONVERSATION MODAL */}
+
       {showNewChat && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-gray-100 p-5">
-              <div>
-                <h3 className="font-bold text-gray-900">
-                  New Conversation
-                </h3>
-                <p className="mt-1 text-xs text-gray-500">
-                  Choose a teacher to start chatting.
-                </p>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-5"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setShowNewChat(false);
+            }
+          }}
+        >
+          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl">
+            {/* MODAL HEADER */}
+
+            <div className="flex items-center justify-between border-b border-border p-4 sm:p-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light text-primary dark:bg-primary/15">
+                  <MessageCircle size={19} />
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-bold text-text-primary">
+                    New Conversation
+                  </h3>
+                  <p className="mt-1 text-xs text-text-secondary">
+                    Choose a teacher to start chatting.
+                  </p>
+                </div>
               </div>
 
               <button
                 onClick={() => setShowNewChat(false)}
-                className="rounded-lg p-2 text-gray-400 hover:bg-gray-100"
+                className="rounded-lg p-2 text-text-secondary transition hover:bg-page"
               >
-                <X size={20} />
+                <X size={19} />
               </button>
             </div>
 
+            {/* TEACHER SEARCH */}
+
             <div className="p-4">
-              <div className="relative mb-4">
+              <div className="relative">
                 <Search
-                  size={17}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  size={16}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
                 />
+
                 <input
                   value={teacherSearch}
                   onChange={(e) => setTeacherSearch(e.target.value)}
                   placeholder="Search teachers..."
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-[#087E78]"
+                  autoFocus
+                  className="w-full rounded-xl border border-border bg-page py-3 pl-9 pr-3 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10"
                 />
               </div>
+            </div>
 
-              <div className="max-h-72 space-y-1 overflow-y-auto">
-                {filteredTeachers.length === 0 ? (
-                  <div className="py-10 text-center text-sm text-gray-400">
-                    No teachers found.
-                  </div>
-                ) : (
-                  filteredTeachers.map((teacher) => (
-                    <button
-                      key={teacher._id}
-                      onClick={() => startConversation(teacher._id)}
-                      className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-[#eaf5f3]"
-                    >
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e6f4f2] font-bold text-[#087E78]">
-                        {teacher.name?.charAt(0)?.toUpperCase() || <User />}
-                      </div>
+            {/* TEACHER LIST */}
 
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-gray-800">
-                          {teacher.name}
-                        </p>
-                        <p className="truncate text-xs text-gray-500">
-                          {teacher.email}
-                        </p>
-                      </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+              {filteredTeachers.length === 0 ? (
+                <div className="flex flex-col items-center py-10 text-center">
+                  <Users size={30} className="text-text-secondary" />
+                  <p className="mt-3 text-sm font-semibold text-text-primary">
+                    No teachers found
+                  </p>
+                  <p className="mt-1 text-xs text-text-secondary">
+                    Try searching with another name.
+                  </p>
+                </div>
+              ) : (
+                filteredTeachers.map((teacher) => (
+                  <button
+                    key={teacher._id}
+                    onClick={() => startConversation(teacher._id)}
+                    className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-page"
+                  >
+                    <Avatar person={teacher} size="md" />
 
-                      <MessageCircle
-                        size={18}
-                        className="text-[#087E78]"
-                      />
-                    </button>
-                  ))
-                )}
-              </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold text-text-primary">
+                        {teacher.name}
+                      </p>
+                      <p className="mt-1 truncate text-xs text-text-secondary">
+                        {teacher.email}
+                      </p>
+                    </div>
+
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary dark:bg-primary/15">
+                      <MessageCircle size={17} />
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+
+            {/* MODAL FOOTER */}
+
+            <div className="border-t border-border bg-page/60 p-3">
+              <p className="text-center text-[11px] text-text-secondary">
+                Select a teacher to open a conversation.
+              </p>
             </div>
           </div>
         </div>

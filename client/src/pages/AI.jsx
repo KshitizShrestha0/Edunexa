@@ -27,7 +27,6 @@ function CodeBlock({ children }) {
   const preRef = useRef(null);
   const [copied, setCopied] = useState(false);
 
-  // Reset the button after 2 seconds
   useEffect(() => {
     if (!copied) return;
     const timer = setTimeout(() => setCopied(false), 2000);
@@ -45,7 +44,7 @@ function CodeBlock({ children }) {
   };
 
   return (
-    <div className="my-4 overflow-hidden rounded-xl border border-gray-200 bg-gray-100 shadow-sm">
+    <div className="my-4 w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-100 shadow-sm">
       <div className="flex justify-end border-b border-gray-200 px-2 py-1">
         <button
           type="button"
@@ -57,7 +56,10 @@ function CodeBlock({ children }) {
         </button>
       </div>
 
-      <pre ref={preRef} className="overflow-x-auto p-4">
+      <pre
+        ref={preRef}
+        className="block w-full max-w-full overflow-x-auto whitespace-pre p-3 text-xs sm:p-4 sm:text-sm"
+      >
         {children}
       </pre>
     </div>
@@ -67,25 +69,25 @@ function CodeBlock({ children }) {
 // Markdown styling for AI responses
 const markdownComponents = {
   h1: ({ children }) => (
-    <h1 className="mb-3 mt-5 text-xl font-bold text-gray-900">
+    <h1 className="mb-3 mt-5 break-words text-lg font-bold text-gray-900 sm:text-xl">
       {children}
     </h1>
   ),
 
   h2: ({ children }) => (
-    <h2 className="mb-3 mt-5 text-lg font-bold text-gray-900">
+    <h2 className="mb-3 mt-5 break-words text-base font-bold text-gray-900 sm:text-lg">
       {children}
     </h2>
   ),
 
   h3: ({ children }) => (
-    <h3 className="mb-2 mt-4 text-base font-bold text-gray-900">
+    <h3 className="mb-2 mt-4 break-words text-base font-bold text-gray-900">
       {children}
     </h3>
   ),
 
   p: ({ children }) => (
-    <p className="mb-3 leading-7 text-gray-700 last:mb-0">
+    <p className="mb-3 break-words leading-7 text-gray-700 last:mb-0">
       {children}
     </p>
   ),
@@ -109,7 +111,9 @@ const markdownComponents = {
   ),
 
   li: ({ children }) => (
-    <li className="pl-1 leading-7">{children}</li>
+    <li className="break-words pl-1 leading-7">
+      {children}
+    </li>
   ),
 
   blockquote: ({ children }) => (
@@ -120,21 +124,20 @@ const markdownComponents = {
 
   hr: () => <hr className="my-5 border-gray-200" />,
 
-  // Inline code and code inside code blocks
   code: ({ className, children, ...props }) => {
     const isBlock =
       Boolean(className) || String(children).includes("\n");
 
     return isBlock ? (
       <code
-        className="font-mono text-[13px] leading-6 text-gray-800"
+        className="font-mono text-xs leading-6 text-gray-800 sm:text-[13px]"
         {...props}
       >
         {children}
       </code>
     ) : (
       <code
-        className="rounded-md border border-gray-200 bg-gray-200 px-1.5 py-0.5 font-mono text-[0.85em] text-gray-800"
+        className="break-all rounded-md border border-gray-200 bg-gray-200 px-1.5 py-0.5 font-mono text-[0.85em] text-gray-800"
         {...props}
       >
         {children}
@@ -142,25 +145,24 @@ const markdownComponents = {
     );
   },
 
-  // Gray background box with copy button for programming examples
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
 
   table: ({ children }) => (
-    <div className="my-4 overflow-x-auto rounded-xl border border-gray-200">
-      <table className="w-full border-collapse text-left text-sm">
+    <div className="my-4 w-full max-w-full overflow-x-auto rounded-xl border border-gray-200">
+      <table className="w-full border-collapse text-left text-xs sm:text-sm">
         {children}
       </table>
     </div>
   ),
 
   th: ({ children }) => (
-    <th className="border-b border-gray-200 bg-gray-100 px-4 py-3 font-bold text-gray-800">
+    <th className="border-b border-gray-200 bg-gray-100 px-3 py-3 font-bold text-gray-800 sm:px-4">
       {children}
     </th>
   ),
 
   td: ({ children }) => (
-    <td className="border-b border-gray-100 px-4 py-3 text-gray-700">
+    <td className="border-b border-gray-100 px-3 py-3 text-gray-700 sm:px-4">
       {children}
     </td>
   ),
@@ -170,7 +172,7 @@ const markdownComponents = {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="font-medium text-[#087e78] underline hover:text-[#06635f]"
+      className="break-all font-medium text-[#087e78] underline hover:text-[#06635f]"
     >
       {children}
     </a>
@@ -364,11 +366,13 @@ function AI() {
   ];
 
   return (
-    <div className="relative flex h-[calc(100vh-9rem)] min-h-[550px] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+    <div className="relative flex h-[calc(100dvh-9rem)] min-h-[500px] w-full min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm sm:min-h-[550px]">
 
       {/* Mobile Sidebar Overlay */}
       {mobileSidebar && (
-        <div
+        <button
+          type="button"
+          aria-label="Close sidebar"
           className="fixed inset-0 z-40 bg-black/30 lg:hidden"
           onClick={() => setMobileSidebar(false)}
         />
@@ -376,19 +380,20 @@ function AI() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-gray-100 bg-white transition-transform lg:static lg:z-0 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-[min(19rem,85vw)] flex-col border-r border-gray-100 bg-white shadow-xl transition-transform duration-300 lg:static lg:z-0 lg:w-72 lg:shrink-0 lg:translate-x-0 lg:shadow-none ${
           mobileSidebar
             ? "translate-x-0"
             : "-translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-gray-100 p-5">
-          <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#e6f4f2] text-[#087e78]">
+        <div className="flex items-center justify-between border-b border-gray-100 p-4 sm:p-5">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e6f4f2] text-[#087e78]">
               <Bot size={22} />
             </div>
-            <div>
-              <h2 className="font-bold text-gray-900">
+
+            <div className="min-w-0">
+              <h2 className="truncate font-bold text-gray-900">
                 Student Assistant
               </h2>
               <p className="text-xs text-gray-400">
@@ -399,6 +404,7 @@ function AI() {
 
           <button
             onClick={() => setMobileSidebar(false)}
+            aria-label="Close sidebar"
             className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden"
           >
             <X size={20} />
@@ -422,7 +428,7 @@ function AI() {
           </p>
         </div>
 
-        <div className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 pb-4">
           {historyLoading ? (
             <div className="flex justify-center py-8">
               <LoaderCircle
@@ -438,7 +444,7 @@ function AI() {
             conversations.map((conversation) => (
               <div
                 key={conversation._id}
-                className={`group flex items-center gap-2 rounded-xl px-3 py-3 transition ${
+                className={`group flex min-w-0 items-center gap-2 rounded-xl px-3 py-3 transition ${
                   activeId === conversation._id
                     ? "bg-[#e6f4f2] text-[#087e78]"
                     : "text-gray-600 hover:bg-gray-50"
@@ -454,6 +460,7 @@ function AI() {
                     size={17}
                     className="shrink-0"
                   />
+
                   <span className="truncate text-sm font-medium">
                     {conversation.title || "New Chat"}
                   </span>
@@ -462,8 +469,9 @@ function AI() {
                 <button
                   onClick={() => confirmDelete(conversation)}
                   title="Delete conversation"
+                  aria-label="Delete conversation"
                   disabled={deleting}
-                  className="shrink-0 rounded-lg p-1.5 text-gray-400 opacity-100 transition hover:bg-red-50 hover:text-red-500 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-40"
+                  className="shrink-0 rounded-lg p-1.5 text-gray-400 transition hover:bg-red-50 hover:text-red-500 sm:opacity-0 sm:group-hover:opacity-100 disabled:opacity-40"
                 >
                   <Trash2 size={15} />
                 </button>
@@ -476,9 +484,10 @@ function AI() {
           <div className="flex items-center gap-3 rounded-xl bg-[#f6f9f8] p-3">
             <GraduationCap
               size={22}
-              className="text-[#087e78]"
+              className="shrink-0 text-[#087e78]"
             />
-            <div>
+
+            <div className="min-w-0">
               <p className="text-xs font-bold text-gray-700">
                 Keep Learning
               </p>
@@ -494,17 +503,18 @@ function AI() {
       <section className="flex min-w-0 flex-1 flex-col">
 
         {/* Header */}
-        <header className="flex h-[65px] shrink-0 items-center justify-between border-b border-gray-100 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <header className="flex h-[65px] shrink-0 items-center justify-between gap-2 border-b border-gray-100 px-3 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               onClick={() => setMobileSidebar(true)}
-              className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden"
+              aria-label="Open conversations"
+              className="shrink-0 rounded-lg p-2 text-gray-500 hover:bg-gray-100 lg:hidden"
             >
               <Menu size={21} />
             </button>
 
-            <div>
-              <h1 className="font-bold text-gray-900">
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-bold text-gray-900 sm:text-base">
                 Student Assistant AI
               </h1>
               <p className="text-xs text-gray-400">
@@ -513,14 +523,14 @@ function AI() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700">
+          <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-1.5 text-[10px] font-semibold text-green-700 sm:px-3 sm:text-xs">
             <span className="h-2 w-2 rounded-full bg-green-500" />
             AI Assistant
           </div>
         </header>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5 sm:px-6 sm:py-6 lg:px-8">
 
           {messages.length === 0 ? (
             <div className="mx-auto flex min-h-full max-w-2xl flex-col items-center justify-center py-8 text-center">
@@ -528,7 +538,7 @@ function AI() {
                 <Sparkles size={32} />
               </div>
 
-              <h2 className="text-2xl font-extrabold text-gray-900">
+              <h2 className="text-xl font-extrabold text-gray-900 sm:text-2xl">
                 How can I help you today?
               </h2>
 
@@ -537,12 +547,15 @@ function AI() {
                 science, or your academic subjects.
               </p>
 
-              <div className="mt-8 grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="mt-7 grid w-full grid-cols-1 gap-3 sm:mt-8 sm:grid-cols-2">
                 {suggestions.map((suggestion) => (
                   <button
                     key={suggestion}
-                    onClick={() => setInput(suggestion)}
-                    className="rounded-xl border border-gray-200 p-4 text-left text-sm font-medium text-gray-600 transition hover:border-[#087e78] hover:bg-[#f6fbfa] hover:text-[#087e78]"
+                    onClick={() => {
+                      setInput(suggestion);
+                      textareaRef.current?.focus();
+                    }}
+                    className="rounded-xl border border-gray-200 bg-white p-4 text-left text-sm font-medium text-gray-600 transition hover:border-[#087e78] hover:bg-[#f6fbfa] hover:text-[#087e78]"
                   >
                     {suggestion}
                   </button>
@@ -550,39 +563,39 @@ function AI() {
               </div>
             </div>
           ) : (
-            <div className="mx-auto max-w-3xl space-y-7">
+            <div className="mx-auto max-w-3xl space-y-6 sm:space-y-7">
               {messages.map((message, index) => (
                 <div
                   key={message._id || `${index}-${message.createdAt}`}
-                  className={`flex gap-3 ${
+                  className={`flex min-w-0 gap-2.5 sm:gap-3 ${
                     message.role === "user"
                       ? "flex-row-reverse"
                       : "flex-row"
                   }`}
                 >
                   <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:h-9 sm:w-9 ${
                       message.role === "assistant"
                         ? "bg-[#e6f4f2] text-[#087e78]"
                         : "bg-orange-100 text-orange-700"
                     }`}
                   >
                     {message.role === "assistant" ? (
-                      <Bot size={20} />
+                      <Bot size={19} />
                     ) : (
-                      <User size={19} />
+                      <User size={18} />
                     )}
                   </div>
 
                   <div
-                    className={`max-w-[85%] min-w-0 rounded-2xl px-4 py-3 text-sm leading-7 sm:max-w-[80%] ${
+                    className={`min-w-0 max-w-[88%] rounded-2xl px-3 py-3 text-sm leading-7 sm:max-w-[80%] sm:px-4 ${
                       message.role === "user"
                         ? "rounded-tr-sm bg-[#087e78] text-white"
                         : "rounded-tl-sm bg-gray-50 text-gray-700"
                     }`}
                   >
                     {message.role === "assistant" ? (
-                      <div className="break-words">
+                      <div className="min-w-0 break-words">
                         <ReactMarkdown
                           remarkPlugins={[remarkGfm]}
                           components={markdownComponents}
@@ -601,8 +614,8 @@ function AI() {
 
               {loading && (
                 <div className="flex gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e6f4f2] text-[#087e78]">
-                    <Bot size={20} />
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#e6f4f2] text-[#087e78] sm:h-9 sm:w-9">
+                    <Bot size={19} />
                   </div>
 
                   <div className="flex items-center gap-2 rounded-2xl bg-gray-50 px-4 py-3 text-sm text-gray-500">
@@ -622,15 +635,20 @@ function AI() {
 
         {/* Error */}
         {error && (
-          <div className="mx-4 mb-2 flex items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600 sm:mx-8">
+          <div className="mx-3 mb-2 flex min-w-0 items-start gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600 sm:mx-6 lg:mx-8">
             <AlertCircle
               size={18}
               className="mt-0.5 shrink-0"
             />
-            <span>{error}</span>
+
+            <span className="min-w-0 flex-1 break-words">
+              {error}
+            </span>
+
             <button
               onClick={() => setError("")}
-              className="ml-auto shrink-0"
+              className="shrink-0 rounded-lg p-1 hover:bg-red-100"
+              aria-label="Close error"
             >
               <X size={17} />
             </button>
@@ -640,10 +658,10 @@ function AI() {
         {/* Input */}
         <form
           onSubmit={handleSend}
-          className="shrink-0 border-t border-gray-100 bg-white p-4 sm:px-8 sm:py-5"
+          className="shrink-0 border-t border-gray-100 bg-white p-3 sm:px-6 sm:py-5 lg:px-8"
         >
           <div className="mx-auto max-w-3xl">
-            <div className="flex items-end gap-2 rounded-2xl border border-gray-200 bg-white p-2 shadow-sm transition focus-within:border-[#087e78] focus-within:ring-2 focus-within:ring-[#087e78]/10">
+            <div className="flex min-w-0 items-end gap-2 rounded-2xl border border-gray-200 bg-white p-2 shadow-sm transition focus-within:border-[#087e78] focus-within:ring-2 focus-within:ring-[#087e78]/10">
               <textarea
                 ref={textareaRef}
                 value={input}
@@ -653,12 +671,13 @@ function AI() {
                 rows={1}
                 maxLength={2000}
                 disabled={loading}
-                className="max-h-32 min-h-11 flex-1 resize-y bg-transparent px-3 py-3 text-sm text-gray-700 outline-none placeholder:text-gray-400 disabled:opacity-60"
+                className="max-h-32 min-h-11 min-w-0 flex-1 resize-y bg-transparent px-2 py-3 text-sm text-gray-700 outline-none placeholder:text-gray-400 disabled:opacity-60 sm:px-3"
               />
 
               <button
                 type="submit"
                 disabled={!input.trim() || loading}
+                aria-label="Send message"
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#087e78] text-white transition hover:bg-[#06635f] disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
               >
                 {loading ? (
@@ -672,11 +691,11 @@ function AI() {
               </button>
             </div>
 
-            <p className="mt-2 text-center text-xs text-gray-400">
-              AI can make mistakes. Verify important academic information.
-              <span className="ml-1">
-                {input.length}/2000
+            <p className="mt-2 flex flex-wrap items-center justify-center gap-x-1 text-center text-[10px] text-gray-400 sm:text-xs">
+              <span>
+                AI can make mistakes. Verify important academic information.
               </span>
+              <span>{input.length}/2000</span>
             </p>
           </div>
         </form>
@@ -685,14 +704,14 @@ function AI() {
       {/* Delete Confirmation Modal */}
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 px-4 py-6 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-3 backdrop-blur-sm sm:p-5"
           onClick={() => !deleting && setDeleteTarget(null)}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-title"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in duration-200"
+            className="max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-center">
@@ -704,7 +723,7 @@ function AI() {
             <div className="mt-4 text-center">
               <h2
                 id="delete-title"
-                className="text-xl font-bold text-gray-900"
+                className="text-lg font-bold text-gray-900 sm:text-xl"
               >
                 Delete Conversation?
               </h2>
@@ -719,7 +738,7 @@ function AI() {
               </p>
             </div>
 
-            <div className="mt-6 flex gap-3">
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:gap-3">
               <button
                 onClick={() => setDeleteTarget(null)}
                 disabled={deleting}
@@ -735,7 +754,10 @@ function AI() {
               >
                 {deleting ? (
                   <>
-                    <LoaderCircle size={17} className="animate-spin" />
+                    <LoaderCircle
+                      size={17}
+                      className="animate-spin"
+                    />
                     Deleting...
                   </>
                 ) : (

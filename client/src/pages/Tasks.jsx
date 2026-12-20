@@ -126,7 +126,7 @@ function Tasks() {
   };
 
   const filteredTasks = tasks.filter((task) => {
-    const matchesSearch = task.title
+    const matchesSearch = (task.title || "")
       .toLowerCase()
       .includes(search.toLowerCase());
 
@@ -144,15 +144,15 @@ function Tasks() {
   };
 
   const priorityStyle = {
-    low: "bg-blue-50 text-blue-700",
-    medium: "bg-amber-50 text-amber-700",
-    high: "bg-red-50 text-red-700",
+    low: "bg-info-light text-info",
+    medium: "bg-warning-light text-warning",
+    high: "bg-danger-light text-danger",
   };
 
   const statusStyle = {
-    pending: "bg-gray-100 text-gray-700",
-    "in-progress": "bg-blue-50 text-blue-700",
-    completed: "bg-green-50 text-green-700",
+    pending: "bg-page text-text-secondary",
+    "in-progress": "bg-info-light text-info",
+    completed: "bg-success-light text-success",
   };
 
   const formatDate = (date) =>
@@ -164,22 +164,25 @@ function Tasks() {
         })
       : "No due date";
 
+  const inputClass =
+    "w-full min-w-0 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10";
+
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-6 pb-10">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">
+      <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-text-primary sm:text-3xl">
             My Tasks
           </h1>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-text-secondary">
             Organize your study tasks and track your progress.
           </p>
         </div>
 
         <button
           onClick={openCreateModal}
-          className="flex items-center gap-2 rounded-xl bg-[#087e78] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#06635f]"
+          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover sm:w-auto"
         >
           <Plus size={18} />
           Add New Task
@@ -187,65 +190,112 @@ function Tasks() {
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {[
-          { label: "All Tasks", value: counts.all },
-          { label: "Pending", value: counts.pending },
-          { label: "In Progress", value: counts["in-progress"] },
-          { label: "Completed", value: counts.completed },
-        ].map((item) => (
-          <div
-            key={item.label}
-            className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
-          >
-            <p className="text-sm text-gray-500">{item.label}</p>
-            <p className="mt-2 text-2xl font-bold text-gray-900">
-              {item.value}
-            </p>
-          </div>
-        ))}
+          {
+            label: "All Tasks",
+            value: counts.all,
+            icon: ClipboardList,
+            color: "text-primary",
+            bg: "bg-primary-light",
+          },
+          {
+            label: "Pending",
+            value: counts.pending,
+            icon: CalendarDays,
+            color: "text-warning",
+            bg: "bg-warning-light",
+          },
+          {
+            label: "In Progress",
+            value: counts["in-progress"],
+            icon: RefreshCw,
+            color: "text-info",
+            bg: "bg-info-light",
+          },
+          {
+            label: "Completed",
+            value: counts.completed,
+            icon: Check,
+            color: "text-success",
+            bg: "bg-success-light",
+          },
+        ].map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <div
+              key={item.label}
+              className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-text-secondary sm:text-sm">
+                  {item.label}
+                </p>
+                <div className={`rounded-xl p-2 ${item.bg} ${item.color}`}>
+                  <Icon size={18} />
+                </div>
+              </div>
+              <p className="mt-3 text-2xl font-bold text-text-primary sm:text-3xl">
+                {item.value}
+              </p>
+            </div>
+          );
+        })}
       </div>
 
       {/* Search and Filters */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between">
-        <div className="relative w-full md:max-w-sm">
-          <Search
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search tasks..."
-            className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-[#087e78]"
-          />
-        </div>
+      <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+        <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+          <div className="relative w-full min-w-0 xl:max-w-sm">
+            <Search
+              size={18}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
+            />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search tasks..."
+              className="w-full rounded-xl border border-border bg-surface py-3 pl-10 pr-4 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10"
+            />
+          </div>
 
-        <div className="flex flex-wrap gap-2">
-          {["all", "pending", "in-progress", "completed"].map((item) => (
-            <button
-              key={item}
-              onClick={() => setFilter(item)}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold capitalize ${
-                filter === item
-                  ? "bg-[#087e78] text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
-            >
-              {item === "in-progress" ? "In Progress" : item}
-            </button>
-          ))}
+          <div className="flex w-full flex-wrap gap-2 xl:w-auto">
+            {["all", "pending", "in-progress", "completed"].map((item) => (
+              <button
+                key={item}
+                onClick={() => setFilter(item)}
+                className={`flex-1 rounded-lg px-3 py-2.5 text-xs font-semibold capitalize transition sm:flex-none ${
+                  filter === item
+                    ? "bg-primary text-white"
+                    : "bg-page text-text-secondary hover:bg-primary-light hover:text-primary"
+                }`}
+              >
+                {item === "in-progress"
+                  ? "In Progress"
+                  : item === "all"
+                  ? "All"
+                  : item}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Task List */}
-      <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="font-bold text-gray-900">Your Tasks</h2>
+      <section className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-bold text-text-primary">Your Tasks</h2>
+            <p className="mt-1 text-xs text-text-secondary">
+              {filteredTasks.length} tasks found
+            </p>
+          </div>
           <button
             onClick={loadTasks}
-            className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+            className="shrink-0 rounded-lg p-2 text-text-secondary transition hover:bg-page hover:text-primary"
             title="Refresh tasks"
+            aria-label="Refresh tasks"
           >
             <RefreshCw size={17} />
           </button>
@@ -253,36 +303,36 @@ function Tasks() {
 
         {loading ? (
           <div className="flex justify-center py-12">
-            <div className="h-9 w-9 animate-spin rounded-full border-4 border-gray-200 border-t-[#087e78]" />
+            <div className="h-9 w-9 animate-spin rounded-full border-4 border-border border-t-primary" />
           </div>
         ) : error ? (
           <div className="py-10 text-center">
-            <AlertCircle className="mx-auto text-red-500" size={32} />
-            <p className="mt-3 text-sm text-red-600">{error}</p>
+            <AlertCircle className="mx-auto text-danger" size={32} />
+            <p className="mt-3 break-words text-sm text-danger">{error}</p>
             <button
               onClick={loadTasks}
-              className="mt-3 text-sm font-semibold text-[#087e78]"
+              className="mt-3 text-sm font-semibold text-primary hover:underline"
             >
               Try again
             </button>
           </div>
         ) : filteredTasks.length === 0 ? (
-          <div className="py-14 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e6f4f2] text-[#087e78]">
+          <div className="py-12 text-center sm:py-14">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-light text-primary">
               <ClipboardList size={27} />
             </div>
-            <h3 className="mt-4 font-semibold text-gray-800">
+            <h3 className="mt-4 font-semibold text-text-primary">
               {search || filter !== "all"
                 ? "No matching tasks"
                 : "No tasks yet"}
             </h3>
-            <p className="mt-2 text-sm text-gray-400">
+            <p className="mt-2 text-sm text-text-secondary">
               Create your first task to get started.
             </p>
             {!search && filter === "all" && (
               <button
                 onClick={openCreateModal}
-                className="mt-5 rounded-xl bg-[#087e78] px-5 py-2.5 text-sm font-semibold text-white"
+                className="mt-5 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover"
               >
                 Create Task
               </button>
@@ -293,7 +343,7 @@ function Tasks() {
             {filteredTasks.map((task) => (
               <div
                 key={task._id}
-                className="flex flex-col gap-4 rounded-xl border border-gray-100 p-4 transition hover:border-gray-200 sm:flex-row sm:items-center sm:justify-between"
+                className="flex min-w-0 flex-col gap-4 rounded-xl border border-border p-3 transition hover:border-primary/30 sm:p-4 lg:flex-row lg:items-center lg:justify-between"
               >
                 <div className="flex min-w-0 items-start gap-3">
                   <button
@@ -306,33 +356,34 @@ function Tasks() {
                       )
                     }
                     title="Toggle completed"
-                    className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+                    aria-label="Toggle completed"
+                    className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
                       task.status === "completed"
-                        ? "border-green-500 bg-green-500 text-white"
-                        : "border-gray-300 text-transparent"
+                        ? "border-success bg-success text-white"
+                        : "border-border text-transparent hover:border-primary"
                     }`}
                   >
                     <Check size={13} />
                   </button>
 
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <h3
                       className={`break-words text-sm font-semibold ${
                         task.status === "completed"
-                          ? "text-gray-400 line-through"
-                          : "text-gray-800"
+                          ? "text-text-secondary line-through"
+                          : "text-text-primary"
                       }`}
                     >
                       {task.title}
                     </h3>
 
                     {task.description && (
-                      <p className="mt-1 line-clamp-2 text-xs text-gray-500">
+                      <p className="mt-1 line-clamp-2 break-words text-xs text-text-secondary">
                         {task.description}
                       </p>
                     )}
 
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                           priorityStyle[task.priority] || priorityStyle.medium
@@ -349,7 +400,7 @@ function Tasks() {
                         {task.status || "pending"}
                       </span>
 
-                      <span className="flex items-center gap-1 text-xs text-gray-400">
+                      <span className="flex items-center gap-1 text-xs text-text-secondary">
                         <CalendarDays size={13} />
                         {formatDate(task.dueDate)}
                       </span>
@@ -357,11 +408,12 @@ function Tasks() {
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+                <div className="flex w-full shrink-0 items-center justify-end gap-2 border-t border-border pt-3 sm:pt-0 lg:w-auto lg:border-0">
                   <select
                     value={task.status || "pending"}
                     onChange={(e) => updateStatus(task, e.target.value)}
-                    className="max-w-36 rounded-lg border border-gray-200 px-2 py-2 text-xs outline-none focus:border-[#087e78]"
+                    aria-label={`Change status for ${task.title}`}
+                    className="min-w-0 max-w-36 rounded-lg border border-border bg-surface px-2 py-2 text-xs text-text-primary outline-none focus:border-primary"
                   >
                     <option value="pending">Pending</option>
                     <option value="in-progress">In Progress</option>
@@ -370,16 +422,18 @@ function Tasks() {
 
                   <button
                     onClick={() => openEditModal(task)}
-                    className="rounded-lg p-2 text-gray-500 hover:bg-blue-50 hover:text-blue-600"
+                    className="rounded-lg p-2 text-text-secondary transition hover:bg-info-light hover:text-info"
                     title="Edit task"
+                    aria-label="Edit task"
                   >
                     <Pencil size={16} />
                   </button>
 
                   <button
                     onClick={() => setDeleteTask(task)}
-                    className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                    className="rounded-lg p-2 text-text-secondary transition hover:bg-danger-light hover:text-danger"
                     title="Delete task"
+                    aria-label="Delete task"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -392,21 +446,22 @@ function Tasks() {
 
       {/* Create / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4">
+          <div className="my-auto max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-xl sm:p-6">
+            <div className="mb-5 flex items-start justify-between gap-3 sm:mb-6">
+              <div className="min-w-0">
+                <h2 className="text-xl font-bold text-text-primary">
                   {editingTask ? "Edit Task" : "Create New Task"}
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-text-secondary">
                   Add details for your study task.
                 </p>
               </div>
 
               <button
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                className="shrink-0 rounded-lg p-2 text-text-secondary transition hover:bg-page"
+                aria-label="Close modal"
               >
                 <X size={20} />
               </button>
@@ -414,7 +469,7 @@ function Tasks() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-text-primary">
                   Task Title *
                 </label>
                 <input
@@ -425,12 +480,12 @@ function Tasks() {
                     setForm({ ...form, title: e.target.value })
                   }
                   placeholder="e.g. Complete Mathematics Chapter 5"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-text-primary">
                   Description
                 </label>
                 <textarea
@@ -441,13 +496,13 @@ function Tasks() {
                     setForm({ ...form, description: e.target.value })
                   }
                   placeholder="Add task details..."
-                  className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                  className={`${inputClass} resize-none`}
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-text-primary">
                     Priority
                   </label>
                   <select
@@ -455,7 +510,7 @@ function Tasks() {
                     onChange={(e) =>
                       setForm({ ...form, priority: e.target.value })
                     }
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                    className={inputClass}
                   >
                     <option value="low">Low</option>
                     <option value="medium">Medium</option>
@@ -463,8 +518,8 @@ function Tasks() {
                   </select>
                 </div>
 
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-text-primary">
                     Due Date
                   </label>
                   <input
@@ -473,16 +528,16 @@ function Tasks() {
                     onChange={(e) =>
                       setForm({ ...form, dueDate: e.target.value })
                     }
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-3">
+              <div className="flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                  className="rounded-xl border border-border px-5 py-3 text-sm font-semibold text-text-secondary transition hover:bg-page"
                 >
                   Cancel
                 </button>
@@ -490,7 +545,7 @@ function Tasks() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-[#087e78] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#06635f] disabled:opacity-60"
+                  className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:opacity-60"
                 >
                   {saving
                     ? "Saving..."
@@ -507,36 +562,36 @@ function Tasks() {
       {/* Delete Confirmation Modal */}
       {deleteTask && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-gray-950/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-sm sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget && !deleting) {
               setDeleteTask(null);
             }
           }}
         >
-          <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-6 shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+          <div className="my-auto w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-danger-light text-danger">
               <AlertTriangle size={27} />
             </div>
 
             <div className="mt-5 text-center">
-              <h2 className="text-xl font-bold text-gray-900">
+              <h2 className="text-xl font-bold text-text-primary">
                 Delete this task?
               </h2>
-              <p className="mt-2 text-sm leading-6 text-gray-500">
+              <p className="mt-2 break-words text-sm leading-6 text-text-secondary">
                 Are you sure you want to delete{" "}
-                <span className="font-semibold text-gray-800">
+                <span className="font-semibold text-text-primary">
                   "{deleteTask.title}"
                 </span>
                 ? This action cannot be undone.
               </p>
             </div>
 
-            <div className="mt-7 flex gap-3">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <button
                 disabled={deleting}
                 onClick={() => setDeleteTask(null)}
-                className="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+                className="flex-1 rounded-xl border border-border px-4 py-3 text-sm font-semibold text-text-secondary transition hover:bg-page disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -544,7 +599,7 @@ function Tasks() {
               <button
                 disabled={deleting}
                 onClick={handleDelete}
-                className="flex-1 rounded-xl bg-red-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex-1 rounded-xl bg-danger px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {deleting ? "Deleting..." : "Yes, Delete"}
               </button>

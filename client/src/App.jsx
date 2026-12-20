@@ -9,13 +9,15 @@ import {
   Users,
   Wallet,
   UserCircle,
-  Search,
   Bell,
   Bot,
   ClipboardCheck,
   GraduationCap,
   ShieldCheck,
   UserCheck,
+  MoreHorizontal,
+  X,
+  Sparkles,
 } from "lucide-react";
 
 import {
@@ -79,8 +81,40 @@ function App() {
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [profilePhoto, setProfilePhoto] = useState("");
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   const role = user?.role;
+
+  const navigation =
+    role === "admin"
+      ? adminNavigation
+      : role === "teacher"
+        ? teacherNavigation
+        : studentNavigation;
+
+  const homePath =
+    role === "admin"
+      ? "/admin"
+      : role === "teacher"
+        ? "/teacher"
+        : "/";
+
+  const mobilePrimaryNavigation = navigation.slice(0, 4);
+  const mobileMoreNavigation = navigation.slice(4);
+
+  const isNavigationActive = (path) => {
+    const [itemPath, itemHash] = path.split("#");
+
+    if (role === "admin") {
+      return pathname === itemPath && hash === `#${itemHash}`;
+    }
+
+    return pathname === itemPath;
+  };
+
+  useEffect(() => {
+    setMobileMoreOpen(false);
+  }, [pathname, hash]);
 
   useEffect(() => {
     if (
@@ -129,42 +163,34 @@ function App() {
     );
   }
 
-  const navigation =
-    role === "admin"
-      ? adminNavigation
-      : role === "teacher"
-        ? teacherNavigation
-        : studentNavigation;
-
-  const homePath =
-    role === "admin"
-      ? "/admin"
-      : role === "teacher"
-        ? "/teacher"
-        : "/";
-
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f6f9f8]">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#087e78]" />
+      <div className="flex min-h-screen items-center justify-center bg-page">
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-border border-t-primary" />
       </div>
     );
   }
 
   return (
     <ProtectedRoute>
-      <div className="min-h-screen bg-[#f6f9f8] text-[#172b2a]">
-        <aside className="fixed inset-y-0 left-0 z-30 flex h-screen w-64 flex-col overflow-y-auto border-r border-gray-100 bg-white px-5 py-6">
+      <div className="min-h-screen overflow-x-hidden bg-page text-text-primary">
+
+        {/* Desktop Sidebar */}
+        <aside className="fixed inset-y-0 left-0 z-30 hidden h-screen w-64 flex-col overflow-y-auto border-r border-border bg-surface px-5 py-6 lg:flex">
+
+          {/* Logo */}
           <div className="mb-10 flex items-center gap-3 px-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#087e78] text-xl font-bold text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-xl font-bold text-white">
               E
             </div>
-            <span className="text-2xl font-extrabold">
-              Edu<span className="text-[#087e78]">nexa</span>
+
+            <span className="text-2xl font-extrabold tracking-tight text-text-primary">
+              Edu<span className="text-primary">nexa</span>
             </span>
           </div>
 
-          <p className="mb-4 px-3 text-xs font-bold uppercase tracking-widest text-gray-400">
+          {/* Navigation Label */}
+          <p className="mb-4 px-3 text-xs font-bold uppercase tracking-widest text-text-secondary">
             {role === "admin"
               ? "Administration"
               : role === "teacher"
@@ -172,15 +198,11 @@ function App() {
                 : "Workspace"}
           </p>
 
+          {/* Navigation */}
           <nav className="flex-1 space-y-1">
             {navigation.map((item) => {
               const Icon = item.icon;
-              const [itemPath, itemHash] = item.path.split("#");
-
-              const isCurrent =
-                role === "admin"
-                  ? pathname === itemPath && hash === `#${itemHash}`
-                  : pathname === itemPath;
+              const isCurrent = isNavigationActive(item.path);
 
               return (
                 <NavLink
@@ -188,28 +210,37 @@ function App() {
                   to={item.path}
                   end
                   className={() =>
-                    `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition ${
+                    `flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all duration-200 ${
                       isCurrent
-                        ? "bg-[#e6f4f2] text-[#087e78]"
-                        : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
+                        ? "bg-primary-light text-primary"
+                        : "text-text-secondary hover:bg-page hover:text-text-primary"
                     }`
                   }
                 >
                   <Icon size={19} />
-                  {item.name}
+
+                  <span className="flex-1">{item.name}</span>
+
+                  {item.name === "Student Assistant" && (
+                    <span className="flex items-center gap-1 rounded-full bg-ai-light px-2 py-1 text-[9px] font-bold text-ai">
+                      <Sparkles size={11} />
+                      AI
+                    </span>
+                  )}
                 </NavLink>
               );
             })}
           </nav>
 
+          {/* Profile */}
           {role !== "admin" && (
             <NavLink
               to="/profile"
               className={({ isActive }) =>
-                `mt-4 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition ${
+                `mt-4 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition-all duration-200 ${
                   isActive
-                    ? "bg-[#e6f4f2] text-[#087e78]"
-                    : "text-gray-500 hover:bg-gray-50 hover:text-gray-900"
+                    ? "bg-primary-light text-primary"
+                    : "text-text-secondary hover:bg-page hover:text-text-primary"
                 }`
               }
             >
@@ -218,7 +249,12 @@ function App() {
             </NavLink>
           )}
 
-          <div className="mt-5 rounded-2xl bg-[#087e78] p-4 text-white">
+          {/* Learning Card */}
+          <div className="mt-5 rounded-2xl bg-brand-gradient p-4 text-white shadow-sm">
+            <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-white/15">
+              <GraduationCap size={20} />
+            </div>
+
             <p className="text-sm font-bold">
               {role === "admin"
                 ? "Manage Edunexa"
@@ -226,7 +262,8 @@ function App() {
                   ? "Teach and Inspire!"
                   : "Keep learning!"}
             </p>
-            <p className="mt-1 text-xs leading-5 text-teal-100">
+
+            <p className="mt-1 text-xs leading-5 text-white/80">
               {role === "admin"
                 ? "Manage accounts, users and approvals."
                 : role === "teacher"
@@ -236,47 +273,48 @@ function App() {
           </div>
         </aside>
 
-        <main className="min-h-screen pl-64">
-          <header className="sticky top-0 z-10 flex h-20 items-center justify-between border-b border-gray-100 bg-white/90 px-5 backdrop-blur-md sm:px-8 lg:px-10">
-            <div>
-              <p className="text-sm font-semibold capitalize text-gray-400">
+        {/* Main Content */}
+        <main className="min-h-screen min-w-0 lg:pl-64">
+
+          {/* Fixed Transparent Header */}
+<header className="fixed top-0 right-0 left-0 z-40 flex h-[68px] items-center justify-between border-b border-border/40 bg-white/85 px-4 shadow-sm backdrop-blur-lg sm:h-20 sm:px-6 lg:left-64 lg:px-8 xl:px-10">
+            {/* Branding */}
+            <div className="min-w-0">
+              <p className="text-xs font-semibold capitalize text-text-secondary sm:text-sm">
                 {role || "Workspace"}
               </p>
-              <p className="font-bold">Edunexa</p>
+
+              <p className="truncate text-base font-extrabold tracking-tight text-text-primary sm:text-lg">
+                Edunexa <span className="text-primary">Portal</span>
+              </p>
             </div>
 
-            <div className="flex items-center gap-3 sm:gap-5">
-              {role === "student" && (
-                <div className="hidden items-center gap-2 rounded-xl bg-gray-50 px-4 py-2.5 md:flex">
-                  <Search size={18} className="text-gray-400" />
-                  <input
-                    placeholder="Search anything..."
-                    className="w-40 bg-transparent text-sm outline-none"
-                  />
-                </div>
-              )}
+            <div className="flex shrink-0 items-center gap-3 sm:gap-5">
 
+              {/* Notifications */}
               {role !== "admin" && (
                 <>
                   <button
                     type="button"
                     onClick={() => navigate("/notifications")}
                     aria-label="Open notifications"
-                    className="relative rounded-xl p-2.5 text-gray-500 transition hover:bg-gray-100 hover:text-[#087e78]"
+                    className="relative rounded-xl p-2.5 text-text-secondary transition-all duration-200 hover:bg-primary-light hover:text-primary"
                   >
                     <Bell size={21} />
+
                     {unreadCount > 0 && (
-                      <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
+                      <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">
                         {unreadCount > 99 ? "99+" : unreadCount}
                       </span>
                     )}
                   </button>
 
+                  {/* Profile Avatar */}
                   <button
                     type="button"
                     onClick={() => navigate("/profile")}
                     aria-label="Open profile"
-                    className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border-2 border-gray-100 bg-gray-50 transition hover:border-[#087e78]"
+                    className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-border bg-page transition-all duration-200 hover:border-primary sm:h-10 sm:w-10"
                   >
                     {profilePhoto ? (
                       <img
@@ -285,7 +323,7 @@ function App() {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <UserCircle size={25} className="text-gray-500" />
+                      <UserCircle size={25} className="text-text-secondary" />
                     )}
                   </button>
                 </>
@@ -293,7 +331,9 @@ function App() {
             </div>
           </header>
 
-          <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8 lg:px-10">
+          {/* Page Content */}
+          <div className="mx-auto min-h-screen w-full max-w-7xl min-w-0 px-4 pb-28 pt-[88px] sm:px-6 sm:pb-8 sm:pt-28 lg:px-8 xl:px-10">
+
             <Routes>
               <Route
                 path="/"
@@ -308,28 +348,181 @@ function App() {
                 }
               />
 
-              <Route path="/timetable" element={<ProtectedRoute allowedRoles={["student"]}><Timetable /></ProtectedRoute>} />
-              <Route path="/tasks" element={<ProtectedRoute allowedRoles={["student"]}><Tasks /></ProtectedRoute>} />
-              <Route path="/exams" element={<ProtectedRoute allowedRoles={["student"]}><Exams /></ProtectedRoute>} />
-              <Route path="/assignments" element={<ProtectedRoute allowedRoles={["student"]}><Assignments /></ProtectedRoute>} />
-              <Route path="/notes" element={<ProtectedRoute allowedRoles={["student"]}><Notes /></ProtectedRoute>} />
-              <Route path="/community" element={<ProtectedRoute allowedRoles={["student"]}><Community /></ProtectedRoute>} />
-              <Route path="/ai" element={<ProtectedRoute allowedRoles={["student"]}><AI /></ProtectedRoute>} />
-              <Route path="/expenses" element={<ProtectedRoute allowedRoles={["student"]}><Expenses /></ProtectedRoute>} />
+              <Route
+                path="/timetable"
+                element={<ProtectedRoute allowedRoles={["student"]}><Timetable /></ProtectedRoute>}
+              />
 
-              <Route path="/teacher" element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherDashboard /></ProtectedRoute>} />
-              <Route path="/teacher/assignments" element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherDashboard /></ProtectedRoute>} />
-              <Route path="/teacher/submissions" element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherDashboard /></ProtectedRoute>} />
+              <Route
+                path="/tasks"
+                element={<ProtectedRoute allowedRoles={["student"]}><Tasks /></ProtectedRoute>}
+              />
 
-              <Route path="/admin" element={<ProtectedRoute allowedRoles={["admin"]}><AdminDashboard /></ProtectedRoute>} />
+              <Route
+                path="/exams"
+                element={<ProtectedRoute allowedRoles={["student"]}><Exams /></ProtectedRoute>}
+              />
 
-              <Route path="/profile" element={<ProtectedRoute allowedRoles={["student", "teacher"]}><Profile /></ProtectedRoute>} />
-              <Route path="/notifications" element={<ProtectedRoute allowedRoles={["student", "teacher"]}><Notifications /></ProtectedRoute>} />
+              <Route
+                path="/assignments"
+                element={<ProtectedRoute allowedRoles={["student"]}><Assignments /></ProtectedRoute>}
+              />
 
-              <Route path="*" element={<Navigate to={homePath} replace />} />
+              <Route
+                path="/notes"
+                element={<ProtectedRoute allowedRoles={["student"]}><Notes /></ProtectedRoute>}
+              />
+
+              <Route
+                path="/community"
+                element={<ProtectedRoute allowedRoles={["student"]}><Community /></ProtectedRoute>}
+              />
+
+              <Route
+                path="/ai"
+                element={<ProtectedRoute allowedRoles={["student"]}><AI /></ProtectedRoute>}
+              />
+
+              <Route
+                path="/expenses"
+                element={<ProtectedRoute allowedRoles={["student"]}><Expenses /></ProtectedRoute>}
+              />
+
+              <Route
+                path="/teacher"
+                element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherDashboard /></ProtectedRoute>}
+              />
+
+              <Route
+                path="/teacher/assignments"
+                element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherDashboard /></ProtectedRoute>}
+              />
+
+              <Route
+                path="/teacher/submissions"
+                element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherDashboard /></ProtectedRoute>}
+              />
+
+              <Route
+                path="/admin"
+                element={<ProtectedRoute allowedRoles={["admin"]}><AdminDashboard /></ProtectedRoute>}
+              />
+
+              <Route
+                path="/profile"
+                element={<ProtectedRoute allowedRoles={["student", "teacher"]}><Profile /></ProtectedRoute>}
+              />
+
+              <Route
+                path="/notifications"
+                element={<ProtectedRoute allowedRoles={["student", "teacher"]}><Notifications /></ProtectedRoute>}
+              />
+
+              <Route
+                path="*"
+                element={<Navigate to={homePath} replace />}
+              />
             </Routes>
+
           </div>
         </main>
+
+        {/* Mobile Bottom Navigation */}
+        <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-surface/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] backdrop-blur-lg lg:hidden">
+
+          <div className="mx-auto flex max-w-lg items-center justify-around">
+            {mobilePrimaryNavigation.map((item) => {
+              const Icon = item.icon;
+              const isActive = isNavigationActive(item.path);
+
+              return (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={() => {
+                    navigate(item.path);
+                    setMobileMoreOpen(false);
+                  }}
+                  className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1.5 transition-all duration-200 ${
+                    isActive ? "text-primary" : "text-text-secondary"
+                  }`}
+                >
+                  <Icon size={21} strokeWidth={isActive ? 2.5 : 2} />
+
+                  <span className="max-w-full truncate text-[10px] font-semibold">
+                    {item.name === "Overview" ? "Home" : item.name}
+                  </span>
+                </button>
+              );
+            })}
+
+            {mobileMoreNavigation.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMobileMoreOpen((prev) => !prev)}
+                className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1.5 transition-all duration-200 ${
+                  mobileMoreOpen ||
+                  mobileMoreNavigation.some((item) => isNavigationActive(item.path))
+                    ? "text-primary"
+                    : "text-text-secondary"
+                }`}
+              >
+                {mobileMoreOpen ? <X size={21} /> : <MoreHorizontal size={21} />}
+
+                <span className="text-[10px] font-semibold">More</span>
+              </button>
+            )}
+
+            {role !== "admin" && (
+              <button
+                type="button"
+                onClick={() => {
+                  navigate("/profile");
+                  setMobileMoreOpen(false);
+                }}
+                className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1.5 transition-all duration-200 ${
+                  pathname === "/profile"
+                    ? "text-primary"
+                    : "text-text-secondary"
+                }`}
+              >
+                <UserCircle size={21} />
+                <span className="text-[10px] font-semibold">Profile</span>
+              </button>
+            )}
+          </div>
+
+          {/* More Menu */}
+          {mobileMoreOpen && mobileMoreNavigation.length > 0 && (
+            <div className="absolute bottom-full left-3 right-3 mb-2 rounded-2xl border border-border bg-surface p-3 shadow-xl">
+              <div className="grid grid-cols-4 gap-2">
+                {mobileMoreNavigation.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = isNavigationActive(item.path);
+
+                  return (
+                    <button
+                      key={item.path}
+                      type="button"
+                      onClick={() => {
+                        navigate(item.path);
+                        setMobileMoreOpen(false);
+                      }}
+                      className={`flex flex-col items-center gap-2 rounded-xl p-3 text-center transition-all duration-200 ${
+                        isActive
+                          ? "bg-primary-light text-primary"
+                          : "text-text-secondary hover:bg-page"
+                      }`}
+                    >
+                      <Icon size={21} />
+                      <span className="text-[10px] font-semibold">{item.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </nav>
       </div>
     </ProtectedRoute>
   );

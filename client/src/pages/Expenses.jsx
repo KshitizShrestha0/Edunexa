@@ -26,6 +26,8 @@ import {
   AlertCircle,
   CheckCircle2,
   GraduationCap,
+  CalendarDays,
+  ChevronDown,
 } from "lucide-react";
 
 import {
@@ -86,7 +88,7 @@ const categoryIcons = {
 };
 
 const chartColors = [
-  "#087E78",
+  "#0F766E",
   "#3B82F6",
   "#F59E0B",
   "#8B5CF6",
@@ -129,21 +131,55 @@ const initialForm = {
   paymentMethod: "cash",
 };
 
-function StatCard({ title, amount, icon: Icon, color, subtitle }) {
+const cardClass =
+  "min-w-0 rounded-2xl border border-border bg-surface shadow-sm";
+
+const inputClass =
+  "w-full min-w-0 rounded-xl border border-border bg-page px-3.5 py-2.5 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10";
+
+function StatCard({ title, amount, icon: Icon, color, subtitle, trend }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-[#151b24]">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-gray-500">{title}</p>
-        <div className={`rounded-xl p-2.5 ${color}`}>
-          <Icon size={20} />
+    <div className={`${cardClass} p-4 sm:p-5`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-text-secondary sm:text-sm">
+            {title}
+          </p>
+
+          <h2 className="mt-2 break-words text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
+            NPR {formatMoney(amount)}
+          </h2>
+        </div>
+
+        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${color}`}>
+          <Icon size={19} />
         </div>
       </div>
 
-      <h2 className="mt-4 text-2xl font-bold text-gray-900 dark:text-white">
-        NPR {formatMoney(amount)}
-      </h2>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <p className="text-xs text-text-secondary">{subtitle}</p>
 
-      <p className="mt-2 text-xs text-gray-400">{subtitle}</p>
+        {trend && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-success-light px-2 py-1 text-[10px] font-semibold text-success">
+            <TrendingUp size={11} />
+            {trend}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SectionHeader({ title, subtitle, children }) {
+  return (
+    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      <div className="min-w-0">
+        <h2 className="font-bold text-text-primary">{title}</h2>
+        {subtitle && (
+          <p className="mt-1 text-xs text-text-secondary">{subtitle}</p>
+        )}
+      </div>
+      {children}
     </div>
   );
 }
@@ -182,17 +218,16 @@ function Expenses() {
   const categories =
     form.type === "income" ? incomeCategories : expenseCategories;
 
-  // LOAD DASHBOARD
+  // LOAD DASHBOARD AND TRANSACTIONS
 
   const loadDashboard = async () => {
     try {
       setError("");
 
-      const [dashboardResponse, transactionResponse] =
-        await Promise.all([
-          api.get("/expenses/dashboard"),
-          api.get("/expenses"),
-        ]);
+      const [dashboardResponse, transactionResponse] = await Promise.all([
+        api.get("/expenses/dashboard"),
+        api.get("/expenses"),
+      ]);
 
       setDashboard(dashboardResponse.data?.data || null);
 
@@ -232,8 +267,7 @@ function Expenses() {
       console.error("Monthly report error:", err);
 
       setError(
-        err.response?.data?.message ||
-          "Unable to load monthly report."
+        err.response?.data?.message || "Unable to load monthly report."
       );
     } finally {
       setReportLoading(false);
@@ -248,10 +282,8 @@ function Expenses() {
 
   const filteredTransactions = useMemo(() => {
     return transactions.filter((item) => {
-      const matchesType =
-        filter === "all" || item.type === filter;
-
-      const searchText = search.toLowerCase();
+      const matchesType = filter === "all" || item.type === filter;
+      const searchText = search.toLowerCase().trim();
 
       const matchesSearch =
         item.title?.toLowerCase().includes(searchText) ||
@@ -368,8 +400,7 @@ function Expenses() {
       console.error("Transaction save error:", err);
 
       setError(
-        err.response?.data?.message ||
-          "Unable to save transaction."
+        err.response?.data?.message || "Unable to save transaction."
       );
     } finally {
       setSaving(false);
@@ -395,8 +426,7 @@ function Expenses() {
       console.error("Delete transaction error:", err);
 
       setError(
-        err.response?.data?.message ||
-          "Unable to delete transaction."
+        err.response?.data?.message || "Unable to delete transaction."
       );
     } finally {
       setSaving(false);
@@ -470,10 +500,7 @@ function Expenses() {
   );
 
   const getCategoryLabel = (category) => {
-    const allCategories = [
-      ...incomeCategories,
-      ...expenseCategories,
-    ];
+    const allCategories = [...incomeCategories, ...expenseCategories];
 
     return (
       allCategories.find((item) => item.value === category)?.label ||
@@ -487,7 +514,6 @@ function Expenses() {
     if (!success) return;
 
     const timer = setTimeout(() => setSuccess(""), 3000);
-
     return () => clearTimeout(timer);
   }, [success]);
 
@@ -498,7 +524,7 @@ function Expenses() {
       <div className="flex min-h-[400px] items-center justify-center">
         <LoaderCircle
           size={30}
-          className="animate-spin text-[#087E78]"
+          className="animate-spin text-primary"
         />
       </div>
     );
@@ -508,26 +534,38 @@ function Expenses() {
   const totalExpenses = dashboard?.totalExpenses || 0;
   const balance = dashboard?.balance || 0;
 
+  const monthLabel = new Date(
+    Number(selectedYear),
+    Number(selectedMonth) - 1
+  ).toLocaleString("en-US", { month: "long" });
+
   return (
-    <div className="space-y-6 pb-10">
+    <div className="w-full min-w-0 space-y-5 pb-8 sm:space-y-6">
 
       {/* PAGE HEADER */}
 
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+      <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-xs text-text-secondary">
+            <Wallet size={14} />
+            <span>Finance</span>
+            <span>/</span>
+            <span className="text-primary">Expenses</span>
+          </div>
+
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
             Expenses
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
-            Track your income, expenses and balance.
+          <p className="mt-1 text-sm text-text-secondary">
+            Track your income, expenses and financial activity.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           <button
             onClick={() => openAddModal("income")}
-            className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm font-semibold text-green-700 transition hover:bg-green-100 dark:border-green-900 dark:bg-green-950/30 dark:text-green-400"
+            className="flex items-center justify-center gap-2 rounded-xl border border-success/20 bg-success-light px-3 py-2.5 text-sm font-semibold text-success transition hover:brightness-95 sm:px-4"
           >
             <TrendingUp size={17} />
             Add Income
@@ -535,7 +573,7 @@ function Expenses() {
 
           <button
             onClick={() => openAddModal("expense")}
-            className="flex items-center gap-2 rounded-xl bg-[#087E78] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#066963]"
+            className="flex items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover sm:px-4"
           >
             <Plus size={18} />
             Add Expense
@@ -546,31 +584,34 @@ function Expenses() {
       {/* ALERTS */}
 
       {error && (
-        <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400">
+        <div className="flex items-start gap-2 rounded-xl border border-danger/20 bg-danger-light p-3 text-sm text-danger">
           <AlertCircle size={18} className="mt-0.5 shrink-0" />
-          <span className="flex-1">{error}</span>
+          <span className="min-w-0 flex-1 break-words">{error}</span>
 
-          <button onClick={() => setError("")}>
+          <button
+            onClick={() => setError("")}
+            className="shrink-0 rounded-md p-1 hover:bg-danger/10"
+          >
             <X size={16} />
           </button>
         </div>
       )}
 
       {success && (
-        <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-700 dark:border-green-900 dark:bg-green-950/30 dark:text-green-400">
-          <CheckCircle2 size={18} />
-          {success}
+        <div className="flex items-center gap-2 rounded-xl border border-success/20 bg-success-light p-3 text-sm text-success">
+          <CheckCircle2 size={18} className="shrink-0" />
+          <span>{success}</span>
         </div>
       )}
 
       {/* SUMMARY CARDS */}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           title="Total Income"
           amount={totalIncome}
           icon={TrendingUp}
-          color="bg-green-100 text-green-600 dark:bg-green-950/50 dark:text-green-400"
+          color="bg-success-light text-success"
           subtitle="All recorded income"
         />
 
@@ -578,7 +619,7 @@ function Expenses() {
           title="Total Expenses"
           amount={totalExpenses}
           icon={TrendingDown}
-          color="bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-400"
+          color="bg-danger-light text-danger"
           subtitle="All recorded expenses"
         />
 
@@ -586,87 +627,99 @@ function Expenses() {
           title="Available Balance"
           amount={balance}
           icon={Wallet}
-          color="bg-teal-100 text-[#087E78] dark:bg-teal-950/50 dark:text-teal-400"
+          color="bg-primary-light text-primary"
           subtitle="Income minus expenses"
         />
       </div>
 
-      {/* MONTHLY OVERVIEW */}
+      {/* MONTHLY REPORT + CATEGORY BREAKDOWN */}
 
-      <div className="grid gap-5 xl:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-3">
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm xl:col-span-2 dark:border-gray-800 dark:bg-[#151b24]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-bold text-gray-900 dark:text-white">
-                Monthly Overview
-              </h2>
+        {/* MONTHLY OVERVIEW */}
 
-              <p className="mt-1 text-xs text-gray-500">
-                Your financial summary for the selected month.
-              </p>
+        <section className={`${cardClass} min-w-0 p-4 sm:p-5 xl:col-span-2`}>
+          <SectionHeader
+            title="Monthly Overview"
+            subtitle="Your financial summary for the selected month."
+          >
+            <div className="grid grid-cols-2 gap-2">
+              <div className="relative">
+                <CalendarDays
+                  size={14}
+                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-text-secondary"
+                />
+
+                <select
+                  value={selectedMonth}
+                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  className="w-full appearance-none rounded-lg border border-border bg-page py-2 pl-8 pr-7 text-xs font-medium text-text-primary outline-none focus:border-primary"
+                >
+                  {Array.from({ length: 12 }, (_, index) => (
+                    <option key={index + 1} value={index + 1}>
+                      {new Date(2000, index).toLocaleString("en-US", {
+                        month: "short",
+                      })}
+                    </option>
+                  ))}
+                </select>
+
+                <ChevronDown
+                  size={13}
+                  className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-text-secondary"
+                />
+              </div>
+
+              <div className="relative">
+                <select
+                  value={selectedYear}
+                  onChange={(e) => setSelectedYear(e.target.value)}
+                  className="w-full appearance-none rounded-lg border border-border bg-page px-3 py-2 pr-7 text-xs font-medium text-text-primary outline-none focus:border-primary"
+                >
+                  {Array.from(
+                    { length: 5 },
+                    (_, index) => new Date().getFullYear() - 2 + index
+                  ).map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+
+                <ChevronDown
+                  size={13}
+                  className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-text-secondary"
+                />
+              </div>
             </div>
-
-            <div className="flex items-center gap-2">
-              <select
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs text-gray-700 outline-none focus:border-[#087E78] dark:border-gray-700 dark:bg-[#202630] dark:text-gray-200"
-              >
-                {Array.from({ length: 12 }, (_, index) => (
-                  <option key={index + 1} value={index + 1}>
-                    {new Date(2000, index).toLocaleString("en-US", {
-                      month: "long",
-                    })}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                className="rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs text-gray-700 outline-none focus:border-[#087E78] dark:border-gray-700 dark:bg-[#202630] dark:text-gray-200"
-              >
-                {Array.from(
-                  { length: 5 },
-                  (_, index) => new Date().getFullYear() - 2 + index
-                ).map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+          </SectionHeader>
 
           {reportLoading ? (
-            <div className="flex h-48 items-center justify-center">
-              <LoaderCircle
-                className="animate-spin text-[#087E78]"
-                size={24}
-              />
+            <div className="flex h-64 items-center justify-center">
+              <LoaderCircle className="animate-spin text-primary" size={25} />
             </div>
           ) : (
             <div className="mt-6 space-y-5">
               <div>
-                <div className="mb-2 flex justify-between text-sm">
-                  <span className="flex items-center gap-2 text-gray-500">
-                    <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
+                <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+                  <span className="flex items-center gap-2 text-text-secondary">
+                    <span className="h-2.5 w-2.5 rounded-full bg-success" />
                     Income
                   </span>
 
-                  <span className="font-semibold text-gray-900 dark:text-white">
+                  <span className="font-semibold text-text-primary">
                     NPR {formatMoney(report?.income)}
                   </span>
                 </div>
 
-                <div className="h-3 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                <div className="h-3 overflow-hidden rounded-full bg-page">
                   <div
-                    className="h-full rounded-full bg-green-500 transition-all"
+                    className="h-full rounded-full bg-success transition-all duration-500"
                     style={{
                       width: `${
-                        (Number(report?.income || 0) +
-                          Number(report?.expenses || 0)) > 0
+                        Number(report?.income || 0) +
+                          Number(report?.expenses || 0) >
+                        0
                           ? (Number(report?.income || 0) /
                               (Number(report?.income || 0) +
                                 Number(report?.expenses || 0))) *
@@ -679,24 +732,25 @@ function Expenses() {
               </div>
 
               <div>
-                <div className="mb-2 flex justify-between text-sm">
-                  <span className="flex items-center gap-2 text-gray-500">
-                    <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+                <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+                  <span className="flex items-center gap-2 text-text-secondary">
+                    <span className="h-2.5 w-2.5 rounded-full bg-danger" />
                     Expenses
                   </span>
 
-                  <span className="font-semibold text-gray-900 dark:text-white">
+                  <span className="font-semibold text-text-primary">
                     NPR {formatMoney(report?.expenses)}
                   </span>
                 </div>
 
-                <div className="h-3 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                <div className="h-3 overflow-hidden rounded-full bg-page">
                   <div
-                    className="h-full rounded-full bg-red-500 transition-all"
+                    className="h-full rounded-full bg-danger transition-all duration-500"
                     style={{
                       width: `${
-                        (Number(report?.income || 0) +
-                          Number(report?.expenses || 0)) > 0
+                        Number(report?.income || 0) +
+                          Number(report?.expenses || 0) >
+                        0
                           ? (Number(report?.expenses || 0) /
                               (Number(report?.income || 0) +
                                 Number(report?.expenses || 0))) *
@@ -708,76 +762,61 @@ function Expenses() {
                 </div>
               </div>
 
-              <div className="grid gap-3 pt-3 sm:grid-cols-3">
-                <div className="rounded-xl bg-green-50 p-3 dark:bg-green-950/20">
-                  <p className="text-xs text-green-700 dark:text-green-400">
-                    Monthly Income
-                  </p>
-
-                  <p className="mt-1 font-bold text-green-700 dark:text-green-400">
+              <div className="grid grid-cols-1 gap-3 border-t border-border pt-4 sm:grid-cols-3">
+                <div className="rounded-xl bg-success-light p-3">
+                  <p className="text-xs text-success">Monthly Income</p>
+                  <p className="mt-1 break-words text-base font-bold text-success">
                     NPR {formatMoney(report?.income)}
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-red-50 p-3 dark:bg-red-950/20">
-                  <p className="text-xs text-red-700 dark:text-red-400">
-                    Monthly Expenses
-                  </p>
-
-                  <p className="mt-1 font-bold text-red-700 dark:text-red-400">
+                <div className="rounded-xl bg-danger-light p-3">
+                  <p className="text-xs text-danger">Monthly Expenses</p>
+                  <p className="mt-1 break-words text-base font-bold text-danger">
                     NPR {formatMoney(report?.expenses)}
                   </p>
                 </div>
 
-                <div className="rounded-xl bg-teal-50 p-3 dark:bg-teal-950/20">
-                  <p className="text-xs text-teal-700 dark:text-teal-400">
-                    Monthly Balance
-                  </p>
-
-                  <p className="mt-1 font-bold text-teal-700 dark:text-teal-400">
+                <div className="rounded-xl bg-primary-light p-3">
+                  <p className="text-xs text-primary">Monthly Balance</p>
+                  <p className="mt-1 break-words text-base font-bold text-primary">
                     NPR {formatMoney(report?.balance)}
                   </p>
                 </div>
               </div>
             </div>
           )}
-        </div>
+        </section>
 
-        {/* PIE CHART */}
+        {/* CATEGORY BREAKDOWN */}
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-[#151b24]">
-          <div>
-            <h2 className="font-bold text-gray-900 dark:text-white">
-              Expense Categories
-            </h2>
-
-            <p className="mt-1 text-xs text-gray-500">
-              Spending distribution for selected month.
-            </p>
-          </div>
+        <section className={`${cardClass} min-w-0 p-4 sm:p-5`}>
+          <SectionHeader
+            title="Category Breakdown"
+            subtitle={`${monthLabel} ${selectedYear}`}
+          />
 
           {reportLoading ? (
             <div className="flex h-64 items-center justify-center">
-              <LoaderCircle
-                className="animate-spin text-[#087E78]"
-                size={24}
-              />
+              <LoaderCircle className="animate-spin text-primary" size={25} />
             </div>
           ) : categoryBreakdown.length === 0 ? (
             <div className="flex h-64 flex-col items-center justify-center text-center">
-              <Receipt size={32} className="text-gray-300" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-light text-primary">
+                <Receipt size={23} />
+              </div>
 
-              <p className="mt-3 text-sm text-gray-500">
-                No expense categories yet.
+              <p className="mt-3 text-sm font-semibold text-text-primary">
+                No categories yet
               </p>
 
-              <p className="mt-1 text-xs text-gray-400">
-                Add expenses to see the chart.
+              <p className="mt-1 max-w-[220px] text-xs text-text-secondary">
+                Add expenses to see your spending distribution.
               </p>
             </div>
           ) : (
             <>
-              <div className="relative mt-3 h-56">
+              <div className="relative mt-2 h-52">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -786,8 +825,8 @@ function Expenses() {
                       nameKey="label"
                       cx="50%"
                       cy="50%"
-                      innerRadius={58}
-                      outerRadius={88}
+                      innerRadius={57}
+                      outerRadius={83}
                       paddingAngle={3}
                       stroke="none"
                     >
@@ -806,7 +845,7 @@ function Expenses() {
                       ]}
                       contentStyle={{
                         borderRadius: "12px",
-                        border: "1px solid #e5e7eb",
+                        border: "1px solid var(--color-border, #e2e8f0)",
                         fontSize: "12px",
                       }}
                     />
@@ -814,21 +853,19 @@ function Expenses() {
                 </ResponsiveContainer>
 
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-[10px] text-gray-400">
+                  <span className="text-[10px] text-text-secondary">
                     Total Spent
                   </span>
 
-                  <span className="mt-1 text-lg font-bold text-gray-900 dark:text-white">
+                  <span className="mt-1 text-lg font-bold text-text-primary">
                     {formatMoney(totalCategoryExpenses)}
                   </span>
 
-                  <span className="text-[10px] text-gray-400">
-                    NPR
-                  </span>
+                  <span className="text-[10px] text-text-secondary">NPR</span>
                 </div>
               </div>
 
-              <div className="mt-2 space-y-3">
+              <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1">
                 {categoryBreakdown.map((item, index) => {
                   const percentage =
                     totalCategoryExpenses > 0
@@ -838,7 +875,7 @@ function Expenses() {
                   return (
                     <div
                       key={item.category}
-                      className="flex items-center justify-between gap-2"
+                      className="flex min-w-0 items-center justify-between gap-2"
                     >
                       <div className="flex min-w-0 items-center gap-2">
                         <span
@@ -849,17 +886,17 @@ function Expenses() {
                           }}
                         />
 
-                        <span className="truncate text-xs text-gray-600 dark:text-gray-300">
+                        <span className="truncate text-xs text-text-secondary">
                           {item.label}
                         </span>
                       </div>
 
                       <div className="shrink-0 text-right">
-                        <span className="text-xs font-semibold text-gray-800 dark:text-gray-200">
+                        <span className="text-xs font-semibold text-text-primary">
                           {formatMoney(item.total)}
                         </span>
 
-                        <span className="ml-2 text-[10px] text-gray-400">
+                        <span className="ml-1.5 text-[10px] text-text-secondary">
                           {percentage.toFixed(1)}%
                         </span>
                       </div>
@@ -869,52 +906,42 @@ function Expenses() {
               </div>
             </>
           )}
-        </div>
+        </section>
       </div>
 
-      {/* BAR CHART */}
+      {/* INCOME VS EXPENSES CHART */}
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-[#151b24]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-bold text-gray-900 dark:text-white">
-              Income vs Expenses
-            </h2>
-
-            <p className="mt-1 text-xs text-gray-500">
-              Financial comparison for the selected month.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-4 text-xs">
-            <span className="flex items-center gap-2 text-gray-500">
-              <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
+      <section className={`${cardClass} min-w-0 p-4 sm:p-5`}>
+        <SectionHeader
+          title="Income vs Expenses"
+          subtitle={`Financial comparison for ${monthLabel} ${selectedYear}.`}
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-1.5 text-xs text-text-secondary">
+              <span className="h-2.5 w-2.5 rounded-full bg-success" />
               Income
             </span>
 
-            <span className="flex items-center gap-2 text-gray-500">
-              <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+            <span className="flex items-center gap-1.5 text-xs text-text-secondary">
+              <span className="h-2.5 w-2.5 rounded-full bg-danger" />
               Expenses
             </span>
           </div>
-        </div>
+        </SectionHeader>
 
         {reportLoading ? (
           <div className="flex h-64 items-center justify-center">
-            <LoaderCircle
-              className="animate-spin text-[#087E78]"
-              size={24}
-            />
+            <LoaderCircle className="animate-spin text-primary" size={25} />
           </div>
         ) : (
-          <div className="mt-5 h-64 w-full">
+          <div className="mt-5 h-60 w-full min-w-0 sm:h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={monthlyChartData}
                 margin={{
                   top: 10,
-                  right: 10,
-                  left: 5,
+                  right: 5,
+                  left: -15,
                   bottom: 5,
                 }}
                 barGap={18}
@@ -922,19 +949,20 @@ function Expenses() {
                 <CartesianGrid
                   strokeDasharray="3 3"
                   vertical={false}
-                  stroke="#9CA3AF"
+                  stroke="#94A3B8"
                   opacity={0.2}
                 />
 
                 <XAxis
                   dataKey="name"
-                  tick={{ fill: "#9CA3AF", fontSize: 12 }}
+                  tick={{ fill: "#94A3B8", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                 />
 
                 <YAxis
-                  tick={{ fill: "#9CA3AF", fontSize: 11 }}
+                  width={55}
+                  tick={{ fill: "#94A3B8", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(value) =>
@@ -945,12 +973,10 @@ function Expenses() {
                 />
 
                 <Tooltip
-                  formatter={(value) => [
-                    `NPR ${formatMoney(value)}`,
-                  ]}
+                  formatter={(value) => [`NPR ${formatMoney(value)}`]}
                   contentStyle={{
                     borderRadius: "12px",
-                    border: "1px solid #e5e7eb",
+                    border: "1px solid #e2e8f0",
                     fontSize: "12px",
                   }}
                 />
@@ -958,7 +984,7 @@ function Expenses() {
                 <Bar
                   dataKey="income"
                   name="Income"
-                  fill="#22C55E"
+                  fill="#16A34A"
                   radius={[6, 6, 0, 0]}
                   maxBarSize={65}
                 />
@@ -966,7 +992,7 @@ function Expenses() {
                 <Bar
                   dataKey="expenses"
                   name="Expenses"
-                  fill="#EF4444"
+                  fill="#DC2626"
                   radius={[6, 6, 0, 0]}
                   maxBarSize={65}
                 />
@@ -974,25 +1000,22 @@ function Expenses() {
             </ResponsiveContainer>
           </div>
         )}
-      </div>
+      </section>
 
       {/* TRANSACTIONS */}
 
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-[#151b24]">
-        <div className="flex flex-col justify-between gap-4 border-b border-gray-200 p-5 sm:flex-row sm:items-center dark:border-gray-800">
+      <section className={`${cardClass} min-w-0 overflow-hidden`}>
+        <div className="flex flex-col justify-between gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:p-5">
           <div>
-            <h2 className="font-bold text-gray-900 dark:text-white">
-              Transactions
-            </h2>
-
-            <p className="mt-1 text-xs text-gray-500">
-              Manage your income and expenses.
+            <h2 className="font-bold text-text-primary">Recent Transactions</h2>
+            <p className="mt-1 text-xs text-text-secondary">
+              View and manage your income and expenses.
             </p>
           </div>
 
           <button
             onClick={loadDashboard}
-            className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium text-gray-600 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            className="inline-flex items-center justify-center gap-2 self-start rounded-lg border border-border px-3 py-2 text-xs font-semibold text-text-secondary transition hover:bg-page sm:self-auto"
           >
             <RefreshCw size={14} />
             Refresh
@@ -1001,11 +1024,11 @@ function Expenses() {
 
         {/* FILTERS */}
 
-        <div className="flex flex-col gap-3 border-b border-gray-200 p-4 sm:flex-row dark:border-gray-800">
-          <div className="relative flex-1">
+        <div className="flex min-w-0 flex-col gap-3 border-b border-border p-4 sm:flex-row">
+          <div className="relative min-w-0 flex-1">
             <Search
-              size={17}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
             />
 
             <input
@@ -1013,19 +1036,19 @@ function Expenses() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search transactions..."
-              className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-3 text-sm outline-none transition focus:border-[#087E78] dark:border-gray-700 dark:bg-[#10151c] dark:text-white"
+              className={`${inputClass} bg-page py-2.5 pl-9`}
             />
           </div>
 
-          <div className="flex gap-2">
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-page p-1 sm:flex">
             {["all", "income", "expense"].map((item) => (
               <button
                 key={item}
                 onClick={() => setFilter(item)}
-                className={`rounded-lg px-4 py-2 text-xs font-semibold capitalize transition ${
+                className={`rounded-lg px-3 py-2 text-xs font-semibold capitalize transition sm:px-4 ${
                   filter === item
-                    ? "bg-[#087E78] text-white"
-                    : "border border-gray-200 text-gray-500 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800"
+                    ? "bg-primary text-white shadow-sm"
+                    : "text-text-secondary hover:bg-surface hover:text-text-primary"
                 }`}
               >
                 {item}
@@ -1034,128 +1057,239 @@ function Expenses() {
           </div>
         </div>
 
-        {/* TRANSACTION LIST */}
+        {/* DESKTOP TABLE */}
 
-        <div className="divide-y divide-gray-100 dark:divide-gray-800">
-          {displayedTransactions.length === 0 ? (
+        <div className="hidden min-w-0 overflow-x-auto md:block">
+          <table className="w-full min-w-[680px] text-left">
+            <thead>
+              <tr className="border-b border-border bg-page/70">
+                <th className="px-5 py-3 text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                  Description
+                </th>
+
+                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                  Category
+                </th>
+
+                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                  Amount
+                </th>
+
+                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                  Payment
+                </th>
+
+                <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                  Date
+                </th>
+
+                <th className="px-4 py-3 text-right text-[10px] font-bold uppercase tracking-wider text-text-secondary">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-border">
+              {displayedTransactions.map((item) => {
+                const isIncome = item.type === "income";
+                const Icon = categoryIcons[item.category] || Wallet;
+
+                return (
+                  <tr
+                    key={item._id}
+                    className="transition hover:bg-page/70"
+                  >
+                    <td className="px-5 py-3.5">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                            isIncome
+                              ? "bg-success-light text-success"
+                              : "bg-primary-light text-primary"
+                          }`}
+                        >
+                          <Icon size={16} />
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="max-w-[220px] truncate text-sm font-semibold text-text-primary">
+                            {item.title}
+                          </p>
+
+                          <p className="mt-0.5 text-[10px] capitalize text-text-secondary">
+                            {item.type}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="px-4 py-3.5 text-xs text-text-secondary">
+                      {getCategoryLabel(item.category)}
+                    </td>
+
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={`whitespace-nowrap text-sm font-bold ${
+                          isIncome ? "text-success" : "text-danger"
+                        }`}
+                      >
+                        {isIncome ? "+" : "-"} NPR {formatMoney(item.amount)}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-3.5 text-xs capitalize text-text-secondary">
+                      {item.paymentMethod?.replace("-", " ") || "Cash"}
+                    </td>
+
+                    <td className="whitespace-nowrap px-4 py-3.5 text-xs text-text-secondary">
+                      {formatDate(item.date)}
+                    </td>
+
+                    <td className="px-4 py-3.5">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => openEditModal(item)}
+                          title="Edit transaction"
+                          className="rounded-lg p-2 text-text-secondary transition hover:bg-primary-light hover:text-primary"
+                        >
+                          <Pencil size={15} />
+                        </button>
+
+                        <button
+                          onClick={() => setDeleteTarget(item._id)}
+                          title="Delete transaction"
+                          className="rounded-lg p-2 text-text-secondary transition hover:bg-danger-light hover:text-danger"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          {displayedTransactions.length === 0 && (
             <div className="px-4 py-14 text-center">
-              <Receipt
-                size={35}
-                className="mx-auto text-gray-300"
-              />
+              <Receipt size={34} className="mx-auto text-text-secondary/40" />
 
-              <h3 className="mt-3 font-semibold text-gray-800 dark:text-gray-200">
+              <h3 className="mt-3 font-semibold text-text-primary">
                 No transactions found
               </h3>
 
-              <p className="mt-1 text-xs text-gray-400">
+              <p className="mt-1 text-xs text-text-secondary">
                 Add a transaction or change your search filter.
               </p>
             </div>
-          ) : (
-            displayedTransactions.map((item) => {
-              const isIncome = item.type === "income";
-              const Icon = categoryIcons[item.category] || Wallet;
+          )}
+        </div>
 
-              return (
+        {/* MOBILE TRANSACTION CARDS */}
+
+        <div className="divide-y divide-border md:hidden">
+          {displayedTransactions.map((item) => {
+            const isIncome = item.type === "income";
+            const Icon = categoryIcons[item.category] || Wallet;
+
+            return (
+              <div key={item._id} className="flex min-w-0 items-center gap-3 p-4">
                 <div
-                  key={item._id}
-                  className="flex items-center gap-3 px-4 py-4 transition hover:bg-gray-50 sm:px-5 dark:hover:bg-gray-800/30"
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                    isIncome
+                      ? "bg-success-light text-success"
+                      : "bg-primary-light text-primary"
+                  }`}
                 >
-                  <div
-                    className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                      isIncome
-                        ? "bg-green-50 text-green-600 dark:bg-green-950/30 dark:text-green-400"
-                        : "bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400"
+                  <Icon size={17} />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-text-primary">
+                    {item.title}
+                  </p>
+
+                  <p className="mt-1 truncate text-[11px] text-text-secondary">
+                    {getCategoryLabel(item.category)} · {formatDate(item.date)}
+                  </p>
+
+                  <p className="mt-1 text-[10px] capitalize text-text-secondary">
+                    {item.paymentMethod?.replace("-", " ") || "Cash"}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  <span
+                    className={`whitespace-nowrap text-xs font-bold ${
+                      isIncome ? "text-success" : "text-danger"
                     }`}
                   >
-                    <Icon size={19} />
-                  </div>
+                    {isIncome ? "+" : "-"} NPR {formatMoney(item.amount)}
+                  </span>
 
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">
-                      {item.title}
-                    </p>
-
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-gray-400">
-                      <span>{getCategoryLabel(item.category)}</span>
-                      <span>•</span>
-                      <span>{formatDate(item.date)}</span>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 text-right">
-                    <p
-                      className={`flex items-center justify-end gap-1 text-sm font-bold ${
-                        isIncome
-                          ? "text-green-600 dark:text-green-400"
-                          : "text-red-600 dark:text-red-400"
-                      }`}
-                    >
-                      {isIncome ? (
-                        <ArrowUpRight size={15} />
-                      ) : (
-                        <ArrowDownRight size={15} />
-                      )}
-
-                      {isIncome ? "+" : "-"} NPR{" "}
-                      {formatMoney(item.amount)}
-                    </p>
-
-                    <p className="mt-1 text-[10px] capitalize text-gray-400">
-                      {item.paymentMethod?.replace("-", " ") || "Cash"}
-                    </p>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex items-center gap-1">
                     <button
                       onClick={() => openEditModal(item)}
                       title="Edit transaction"
-                      className="rounded-lg p-2 text-gray-400 transition hover:bg-teal-50 hover:text-[#087E78] dark:hover:bg-teal-950/30"
+                      className="rounded-lg p-1.5 text-text-secondary hover:bg-primary-light hover:text-primary"
                     >
-                      <Pencil size={15} />
+                      <Pencil size={14} />
                     </button>
 
                     <button
                       onClick={() => setDeleteTarget(item._id)}
                       title="Delete transaction"
-                      className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30"
+                      className="rounded-lg p-1.5 text-text-secondary hover:bg-danger-light hover:text-danger"
                     >
-                      <Trash2 size={15} />
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 </div>
-              );
-            })
+              </div>
+            );
+          })}
+
+          {displayedTransactions.length === 0 && (
+            <div className="px-4 py-14 text-center">
+              <Receipt size={34} className="mx-auto text-text-secondary/40" />
+
+              <h3 className="mt-3 font-semibold text-text-primary">
+                No transactions found
+              </h3>
+
+              <p className="mt-1 text-xs text-text-secondary">
+                Add a transaction or change your search filter.
+              </p>
+            </div>
           )}
         </div>
 
         {filteredTransactions.length > 8 && (
-          <div className="border-t border-gray-200 p-4 text-center dark:border-gray-800">
+          <div className="border-t border-border p-4 text-center">
             <button
               onClick={() => setShowAll((prev) => !prev)}
-              className="text-xs font-semibold text-[#087E78] hover:underline"
+              className="text-xs font-semibold text-primary hover:underline"
             >
               {showAll ? "Show Less" : "View All Transactions"}
             </button>
           </div>
         )}
-      </div>
+      </section>
 
       {/* PDF EXPORT */}
 
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-teal-100 bg-teal-50 p-5 sm:flex-row sm:items-center dark:border-teal-900/50 dark:bg-teal-950/20">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-white p-3 text-[#087E78] dark:bg-gray-800">
-            <Download size={21} />
+      <section className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-primary/15 bg-primary-light/50 p-4 sm:flex-row sm:items-center sm:p-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface text-primary shadow-sm">
+            <Download size={20} />
           </div>
 
-          <div>
-            <h3 className="text-sm font-bold text-gray-900 dark:text-white">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-text-primary">
               Download Monthly Report
             </h3>
 
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="mt-1 text-xs text-text-secondary">
               Export your selected month's financial report as PDF.
             </p>
           </div>
@@ -1164,7 +1298,7 @@ function Expenses() {
         <button
           onClick={downloadPDF}
           disabled={exporting}
-          className="flex items-center justify-center gap-2 rounded-xl bg-[#087E78] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#066963] disabled:opacity-50"
+          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:opacity-50 sm:w-auto"
         >
           {exporting ? (
             <LoaderCircle size={17} className="animate-spin" />
@@ -1174,38 +1308,37 @@ function Expenses() {
 
           {exporting ? "Downloading..." : "Export PDF"}
         </button>
-      </div>
+      </section>
 
       {/* ADD / EDIT MODAL */}
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-800 dark:bg-[#151b24]">
-            <div className="flex items-center justify-between border-b border-gray-200 p-5 dark:border-gray-800">
+          <div className="max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface shadow-2xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface p-4 sm:p-5">
               <div>
-                <h2 className="font-bold text-gray-900 dark:text-white">
+                <h2 className="font-bold text-text-primary">
                   {editingId ? "Edit Transaction" : "Add Transaction"}
                 </h2>
 
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-xs text-text-secondary">
                   Enter your transaction details.
                 </p>
               </div>
 
               <button
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
+                className="rounded-lg p-2 text-text-secondary transition hover:bg-page"
               >
                 <X size={19} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 p-5">
-
+            <form onSubmit={handleSubmit} className="space-y-4 p-4 sm:p-5">
               {/* TYPE */}
 
               <div>
-                <label className="mb-2 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                <label className="mb-2 block text-xs font-semibold text-text-secondary">
                   Transaction Type
                 </label>
 
@@ -1225,9 +1358,9 @@ function Expenses() {
                       className={`rounded-xl border py-3 text-sm font-semibold capitalize transition ${
                         form.type === type
                           ? type === "income"
-                            ? "border-green-500 bg-green-50 text-green-700 dark:bg-green-950/30 dark:text-green-400"
-                            : "border-red-500 bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-400"
-                          : "border-gray-200 text-gray-500 dark:border-gray-700"
+                            ? "border-success bg-success-light text-success"
+                            : "border-danger bg-danger-light text-danger"
+                          : "border-border text-text-secondary hover:bg-page"
                       }`}
                     >
                       {type}
@@ -1239,7 +1372,7 @@ function Expenses() {
               {/* TITLE */}
 
               <div>
-                <label className="mb-2 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                <label className="mb-2 block text-xs font-semibold text-text-secondary">
                   Title
                 </label>
 
@@ -1250,19 +1383,19 @@ function Expenses() {
                   maxLength={120}
                   required
                   placeholder="e.g. College lunch"
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#087E78] dark:border-gray-700 dark:bg-[#10151c] dark:text-white"
+                  className={inputClass}
                 />
               </div>
 
               {/* AMOUNT */}
 
               <div>
-                <label className="mb-2 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                <label className="mb-2 block text-xs font-semibold text-text-secondary">
                   Amount (NPR)
                 </label>
 
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-gray-400">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-text-secondary">
                     NPR
                   </span>
 
@@ -1275,7 +1408,7 @@ function Expenses() {
                     step="0.01"
                     required
                     placeholder="0.00"
-                    className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-16 pr-4 text-sm outline-none focus:border-[#087E78] dark:border-gray-700 dark:bg-[#10151c] dark:text-white"
+                    className={`${inputClass} pl-14`}
                   />
                 </div>
               </div>
@@ -1283,7 +1416,7 @@ function Expenses() {
               {/* CATEGORY */}
 
               <div>
-                <label className="mb-2 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                <label className="mb-2 block text-xs font-semibold text-text-secondary">
                   Category
                 </label>
 
@@ -1292,7 +1425,7 @@ function Expenses() {
                   value={form.category}
                   onChange={handleChange}
                   required
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#087E78] dark:border-gray-700 dark:bg-[#10151c] dark:text-white"
+                  className={inputClass}
                 >
                   {categories.map((item) => (
                     <option key={item.value} value={item.value}>
@@ -1305,7 +1438,7 @@ function Expenses() {
               {/* DATE */}
 
               <div>
-                <label className="mb-2 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                <label className="mb-2 block text-xs font-semibold text-text-secondary">
                   Date
                 </label>
 
@@ -1315,14 +1448,14 @@ function Expenses() {
                   value={form.date}
                   onChange={handleChange}
                   required
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#087E78] dark:border-gray-700 dark:bg-[#10151c] dark:text-white"
+                  className={inputClass}
                 />
               </div>
 
               {/* PAYMENT METHOD */}
 
               <div>
-                <label className="mb-2 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                <label className="mb-2 block text-xs font-semibold text-text-secondary">
                   Payment Method
                 </label>
 
@@ -1330,7 +1463,7 @@ function Expenses() {
                   name="paymentMethod"
                   value={form.paymentMethod}
                   onChange={handleChange}
-                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#087E78] dark:border-gray-700 dark:bg-[#10151c] dark:text-white"
+                  className={inputClass}
                 >
                   {paymentMethods.map((item) => (
                     <option key={item.value} value={item.value}>
@@ -1343,7 +1476,7 @@ function Expenses() {
               {/* DESCRIPTION */}
 
               <div>
-                <label className="mb-2 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                <label className="mb-2 block text-xs font-semibold text-text-secondary">
                   Description (Optional)
                 </label>
 
@@ -1354,22 +1487,22 @@ function Expenses() {
                   rows={3}
                   maxLength={1000}
                   placeholder="Add a short description..."
-                  className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm outline-none focus:border-[#087E78] dark:border-gray-700 dark:bg-[#10151c] dark:text-white"
+                  className={`${inputClass} resize-none`}
                 />
               </div>
 
               {error && (
-                <p className="flex items-center gap-2 text-xs text-red-500">
+                <p className="flex items-center gap-2 text-xs text-danger">
                   <AlertCircle size={15} />
                   {error}
                 </p>
               )}
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="flex-1 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                  className="flex-1 rounded-xl border border-border py-3 text-sm font-semibold text-text-secondary transition hover:bg-page"
                 >
                   Cancel
                 </button>
@@ -1377,16 +1510,13 @@ function Expenses() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#087E78] py-3 text-sm font-semibold text-white hover:bg-[#066963] disabled:opacity-50"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:opacity-50"
                 >
                   {saving && (
-                    <LoaderCircle
-                      size={16}
-                      className="animate-spin"
-                    />
+                    <LoaderCircle size={16} className="animate-spin" />
                   )}
 
-                  {editingId ? "Update" : "Save Transaction"}
+                  {editingId ? "Update Transaction" : "Save Transaction"}
                 </button>
               </div>
             </form>
@@ -1398,25 +1528,25 @@ function Expenses() {
 
       {deleteTarget && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl border border-gray-200 bg-white p-6 shadow-2xl dark:border-gray-800 dark:bg-[#151b24]">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/30">
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger-light text-danger">
               <Trash2 size={22} />
             </div>
 
-            <h3 className="mt-4 text-center font-bold text-gray-900 dark:text-white">
+            <h3 className="mt-4 text-center font-bold text-text-primary">
               Delete Transaction?
             </h3>
 
-            <p className="mt-2 text-center text-sm leading-6 text-gray-500">
-              This transaction will be permanently deleted. This action
-              cannot be undone.
+            <p className="mt-2 text-center text-sm leading-6 text-text-secondary">
+              This transaction will be permanently deleted. This action cannot
+              be undone.
             </p>
 
-            <div className="mt-6 flex gap-3">
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row">
               <button
                 onClick={() => setDeleteTarget(null)}
                 disabled={saving}
-                className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                className="flex-1 rounded-xl border border-border py-2.5 text-sm font-semibold text-text-secondary transition hover:bg-page"
               >
                 Cancel
               </button>
@@ -1424,7 +1554,7 @@ function Expenses() {
               <button
                 onClick={handleDelete}
                 disabled={saving}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-600 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-danger py-2.5 text-sm font-semibold text-white transition hover:brightness-95 disabled:opacity-50"
               >
                 {saving && (
                   <LoaderCircle size={15} className="animate-spin" />

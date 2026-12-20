@@ -10,7 +10,6 @@ import {
   MapPin,
   User,
   CalendarDays,
-  RefreshCw,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -28,7 +27,7 @@ const days = [
 ];
 
 const colors = [
-  "#0D9488",
+  "#0F766E",
   "#2563EB",
   "#7C3AED",
   "#EA580C",
@@ -43,7 +42,7 @@ const initialForm = {
   startTime: "09:00",
   endTime: "10:00",
   room: "",
-  color: "#0D9488",
+  color: "#0F766E",
 };
 
 function getToday() {
@@ -80,9 +79,7 @@ function Timetable() {
       const response = await api.get("/timetable");
       setTimetables(response.data.timetables || []);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Failed to load timetable."
-      );
+      setError(err.response?.data?.message || "Failed to load timetable.");
     } finally {
       setLoading(false);
     }
@@ -122,7 +119,7 @@ function Timetable() {
       startTime: item.startTime,
       endTime: item.endTime,
       room: item.room || "",
-      color: item.color || "#0D9488",
+      color: item.color || "#0F766E",
     });
     setShowForm(true);
   };
@@ -152,9 +149,7 @@ function Timetable() {
       setForm(initialForm);
       await loadTimetable();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Failed to save class."
-      );
+      setError(err.response?.data?.message || "Failed to save class.");
     } finally {
       setSaving(false);
     }
@@ -168,9 +163,7 @@ function Timetable() {
       setSuccessMessage("Class deleted successfully.");
       await loadTimetable();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Failed to delete class."
-      );
+      setError(err.response?.data?.message || "Failed to delete class.");
     } finally {
       setDeleting(false);
     }
@@ -182,33 +175,36 @@ function Timetable() {
     setSelectedDay(days[nextIndex]);
   };
 
+  const inputClass =
+    "w-full min-w-0 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
+
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#087e78]" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-border border-t-primary" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-7 pb-10">
+    <div className="w-full min-w-0 space-y-6 pb-10 sm:space-y-7">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-sm font-semibold text-[#087e78]">
+      <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold tracking-wide text-primary">
             STUDY PLANNER
           </p>
-          <h1 className="mt-1 text-3xl font-bold text-gray-900">
+          <h1 className="mt-1 text-2xl font-bold text-text-primary sm:text-3xl">
             Timetable
           </h1>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-2 text-sm text-text-secondary">
             Organize your weekly classes and stay on schedule.
           </p>
         </div>
 
         <button
           onClick={openAddForm}
-          className="flex items-center justify-center gap-2 rounded-xl bg-[#087e78] px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-[#06635f]"
+          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover focus-visible:outline-primary sm:w-auto"
         >
           <Plus size={19} />
           Add Class
@@ -216,70 +212,82 @@ function Timetable() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-500">Total Classes</p>
-            <BookOpen className="text-[#087e78]" size={21} />
+      <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-text-secondary">Total Classes</p>
+            <div className="rounded-xl bg-primary-light p-2 text-primary">
+              <BookOpen size={20} />
+            </div>
           </div>
-          <p className="mt-3 text-3xl font-bold text-gray-900">
+          <p className="mt-3 text-3xl font-bold text-text-primary">
             {timetables.length}
           </p>
-          <p className="mt-1 text-xs text-gray-400">Weekly classes</p>
+          <p className="mt-1 text-xs text-text-secondary">Weekly classes</p>
         </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-500">Today's Classes</p>
-            <CalendarDays className="text-blue-600" size={21} />
+        <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-text-secondary">Today's Classes</p>
+            <div className="rounded-xl bg-info-light p-2 text-info">
+              <CalendarDays size={20} />
+            </div>
           </div>
-          <p className="mt-3 text-3xl font-bold text-gray-900">
+          <p className="mt-3 text-3xl font-bold text-text-primary">
             {todayClasses.length}
           </p>
-          <p className="mt-1 text-xs text-gray-400">{getToday()}</p>
+          <p className="mt-1 text-xs text-text-secondary">{getToday()}</p>
         </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-500">Selected Day</p>
-            <Clock className="text-purple-600" size={21} />
+        <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm text-text-secondary">Selected Day</p>
+            <div className="rounded-xl bg-ai-light p-2 text-ai">
+              <Clock size={20} />
+            </div>
           </div>
-          <p className="mt-3 text-3xl font-bold text-gray-900">
+          <p className="mt-3 text-3xl font-bold text-text-primary">
             {timetables.filter((item) => item.day === selectedDay).length}
           </p>
-          <p className="mt-1 text-xs text-gray-400">{selectedDay}</p>
+          <p className="mt-1 text-xs text-text-secondary">{selectedDay}</p>
         </div>
       </div>
 
+      {/* Error */}
       {error && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <span>{error}</span>
-          <button onClick={() => setError("")}>
+        <div className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-danger/20 bg-danger-light p-4 text-sm text-danger">
+          <span className="min-w-0 break-words">{error}</span>
+          <button
+            onClick={() => setError("")}
+            className="shrink-0 rounded-lg p-1 hover:bg-danger/10"
+          >
             <X size={18} />
           </button>
         </div>
       )}
 
       {/* Weekly selector */}
-      <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-        <div className="mb-5 flex items-center justify-between">
-          <div>
-            <h2 className="font-bold text-gray-900">Weekly Schedule</h2>
-            <p className="mt-1 text-xs text-gray-500">
+      <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-bold text-text-primary">Weekly Schedule</h2>
+            <p className="mt-1 text-xs text-text-secondary">
               Select a day to view your classes.
             </p>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex shrink-0 gap-2">
             <button
               onClick={() => changeDay(-1)}
-              className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50"
+              aria-label="Previous day"
+              className="rounded-lg border border-border p-2 text-text-secondary transition hover:bg-page hover:text-primary"
             >
               <ChevronLeft size={19} />
             </button>
             <button
               onClick={() => changeDay(1)}
-              className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50"
+              aria-label="Next day"
+              className="rounded-lg border border-border p-2 text-text-secondary transition hover:bg-page hover:text-primary"
             >
               <ChevronRight size={19} />
             </button>
@@ -296,22 +304,22 @@ function Timetable() {
               <button
                 key={day}
                 onClick={() => setSelectedDay(day)}
-                className={`rounded-xl border p-3 text-left transition ${
+                className={`min-w-0 rounded-xl border p-3 text-left transition ${
                   selectedDay === day
-                    ? "border-[#087e78] bg-[#e6f4f2]"
-                    : "border-gray-100 bg-gray-50 hover:border-gray-300"
+                    ? "border-primary bg-primary-light"
+                    : "border-border bg-page hover:border-primary/40"
                 }`}
               >
                 <p
                   className={`text-sm font-semibold ${
                     selectedDay === day
-                      ? "text-[#087e78]"
-                      : "text-gray-700"
+                      ? "text-primary"
+                      : "text-text-primary"
                   }`}
                 >
                   {day.slice(0, 3)}
                 </p>
-                <p className="mt-1 text-xs text-gray-400">
+                <p className="mt-1 text-xs text-text-secondary">
                   {count} {count === 1 ? "class" : "classes"}
                 </p>
               </button>
@@ -321,46 +329,46 @@ function Timetable() {
       </div>
 
       {/* Class list */}
-      <div className="rounded-2xl border border-gray-100 bg-white shadow-sm">
-        <div className="flex flex-col justify-between gap-4 border-b border-gray-100 p-5 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-lg font-bold text-gray-900">
+      <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+        <div className="flex min-w-0 flex-col justify-between gap-4 border-b border-border p-4 sm:flex-row sm:items-center sm:p-5">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-text-primary">
               {selectedDay}'s Classes
             </h2>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-text-secondary">
               {filteredClasses.length} classes scheduled
             </p>
           </div>
 
-          <div className="relative w-full sm:max-w-xs">
+          <div className="relative w-full min-w-0 sm:max-w-xs">
             <Search
               size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
             />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search classes..."
-              className="w-full rounded-xl border border-gray-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-[#087e78] focus:ring-2 focus:ring-[#087e78]/10"
+              className="w-full rounded-xl border border-border bg-surface py-2.5 pl-10 pr-4 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10"
             />
           </div>
         </div>
 
-        <div className="space-y-3 p-5">
+        <div className="space-y-3 p-3 sm:p-5">
           {filteredClasses.length === 0 ? (
-            <div className="py-12 text-center">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e6f4f2] text-[#087e78]">
+            <div className="px-3 py-10 text-center sm:py-12">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-light text-primary">
                 <CalendarDays size={26} />
               </div>
-              <h3 className="mt-4 font-semibold text-gray-800">
+              <h3 className="mt-4 font-semibold text-text-primary">
                 No classes scheduled
               </h3>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="mt-1 text-sm text-text-secondary">
                 Add a class to your {selectedDay} schedule.
               </p>
               <button
                 onClick={openAddForm}
-                className="mt-4 font-semibold text-[#087e78] hover:underline"
+                className="mt-4 font-semibold text-primary hover:underline"
               >
                 + Add your first class
               </button>
@@ -369,63 +377,67 @@ function Timetable() {
             filteredClasses.map((item) => (
               <div
                 key={item._id}
-                className="flex flex-col gap-4 rounded-xl border border-gray-100 bg-gray-50/70 p-4 sm:flex-row sm:items-center"
+                className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-page/60 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-4"
               >
                 <div
-                  className="h-14 w-1.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: item.color || "#0D9488" }}
+                  className="h-1.5 w-12 shrink-0 rounded-full sm:h-14 sm:w-1.5"
+                  style={{ backgroundColor: item.color || "#0F766E" }}
                 />
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-bold text-gray-900">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <h3 className="min-w-0 break-words font-bold text-text-primary">
                       {item.subject}
                     </h3>
                     <span
-                      className="rounded-full px-2.5 py-1 text-xs font-medium"
+                      className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium"
                       style={{
-                        backgroundColor: `${item.color || "#0D9488"}18`,
-                        color: item.color || "#0D9488",
+                        backgroundColor: `${item.color || "#0F766E"}18`,
+                        color: item.color || "#0F766E",
                       }}
                     >
                       {item.day}
                     </span>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-gray-500">
-                    <span className="flex items-center gap-1.5">
-                      <Clock size={15} />
-                      {formatTime(item.startTime)} - {formatTime(item.endTime)}
+                  <div className="mt-3 flex min-w-0 flex-col gap-2 text-sm text-text-secondary sm:flex-row sm:flex-wrap sm:gap-x-5">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <Clock size={15} className="shrink-0" />
+                      <span className="break-words">
+                        {formatTime(item.startTime)} - {formatTime(item.endTime)}
+                      </span>
                     </span>
 
                     {item.teacher && (
-                      <span className="flex items-center gap-1.5">
-                        <User size={15} />
-                        {item.teacher}
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <User size={15} className="shrink-0" />
+                        <span className="break-words">{item.teacher}</span>
                       </span>
                     )}
 
                     {item.room && (
-                      <span className="flex items-center gap-1.5">
-                        <MapPin size={15} />
-                        {item.room}
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <MapPin size={15} className="shrink-0" />
+                        <span className="break-words">{item.room}</span>
                       </span>
                     )}
                   </div>
                 </div>
 
-                <div className="flex gap-2 self-end sm:self-center">
+                <div className="flex shrink-0 gap-2 self-end sm:self-center">
                   <button
                     onClick={() => openEditForm(item)}
                     title="Edit class"
-                    className="rounded-lg border border-gray-200 bg-white p-2.5 text-gray-600 hover:border-[#087e78] hover:text-[#087e78]"
+                    aria-label="Edit class"
+                    className="rounded-lg border border-border bg-surface p-2.5 text-text-secondary transition hover:border-primary hover:text-primary"
                   >
                     <Pencil size={17} />
                   </button>
                   <button
                     onClick={() => setDeleteId(item._id)}
                     title="Delete class"
-                    className="rounded-lg border border-gray-200 bg-white p-2.5 text-gray-600 hover:border-red-300 hover:text-red-600"
+                    aria-label="Delete class"
+                    className="rounded-lg border border-border bg-surface p-2.5 text-text-secondary transition hover:border-danger/40 hover:text-danger"
                   >
                     <Trash2 size={17} />
                   </button>
@@ -438,20 +450,21 @@ function Timetable() {
 
       {/* Add/Edit modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-4">
-          <div className="my-auto w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-5 flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4">
+          <div className="my-auto max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-xl sm:p-6">
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-xl font-bold text-text-primary">
                   {editingId ? "Edit Class" : "Add New Class"}
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-text-secondary">
                   Enter your class details.
                 </p>
               </div>
               <button
                 onClick={() => setShowForm(false)}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                aria-label="Close form"
+                className="shrink-0 rounded-lg p-2 text-text-secondary hover:bg-page"
               >
                 <X size={20} />
               </button>
@@ -459,7 +472,7 @@ function Timetable() {
 
             <form onSubmit={handleSave} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                <label className="mb-1.5 block text-sm font-semibold text-text-primary">
                   Subject *
                 </label>
                 <input
@@ -470,13 +483,13 @@ function Timetable() {
                     setForm({ ...form, subject: e.target.value })
                   }
                   placeholder="e.g. Mathematics"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                  className={inputClass}
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-sm font-semibold text-text-primary">
                     Day *
                   </label>
                   <select
@@ -485,7 +498,7 @@ function Timetable() {
                     onChange={(e) =>
                       setForm({ ...form, day: e.target.value })
                     }
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm outline-none focus:border-[#087e78]"
+                    className={inputClass}
                   >
                     {days.map((day) => (
                       <option key={day} value={day}>
@@ -495,8 +508,8 @@ function Timetable() {
                   </select>
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-sm font-semibold text-text-primary">
                     Teacher
                   </label>
                   <input
@@ -505,14 +518,14 @@ function Timetable() {
                       setForm({ ...form, teacher: e.target.value })
                     }
                     placeholder="Teacher name"
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-sm font-semibold text-text-primary">
                     Start Time *
                   </label>
                   <input
@@ -522,12 +535,12 @@ function Timetable() {
                     onChange={(e) =>
                       setForm({ ...form, startTime: e.target.value })
                     }
-                    className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm outline-none focus:border-[#087e78]"
+                    className={inputClass}
                   />
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-sm font-semibold text-text-primary">
                     End Time *
                   </label>
                   <input
@@ -537,13 +550,13 @@ function Timetable() {
                     onChange={(e) =>
                       setForm({ ...form, endTime: e.target.value })
                     }
-                    className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm outline-none focus:border-[#087e78]"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-gray-700">
+                <label className="mb-1.5 block text-sm font-semibold text-text-primary">
                   Room
                 </label>
                 <input
@@ -552,12 +565,12 @@ function Timetable() {
                     setForm({ ...form, room: e.target.value })
                   }
                   placeholder="e.g. Room 204"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-semibold text-gray-700">
+                <label className="mb-2 block text-sm font-semibold text-text-primary">
                   Subject Color
                 </label>
                 <div className="flex flex-wrap gap-3">
@@ -565,10 +578,11 @@ function Timetable() {
                     <button
                       key={color}
                       type="button"
+                      aria-label={`Select color ${color}`}
                       onClick={() => setForm({ ...form, color })}
                       className={`h-8 w-8 rounded-full transition ${
                         form.color === color
-                          ? "ring-2 ring-gray-800 ring-offset-2"
+                          ? "ring-2 ring-text-primary ring-offset-2"
                           : ""
                       }`}
                       style={{ backgroundColor: color }}
@@ -581,14 +595,14 @@ function Timetable() {
                 <button
                   type="button"
                   onClick={() => setShowForm(false)}
-                  className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                  className="rounded-xl border border-border px-5 py-3 text-sm font-semibold text-text-secondary transition hover:bg-page"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-[#087e78] px-6 py-3 text-sm font-semibold text-white hover:bg-[#06635f] disabled:opacity-60"
+                  className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving
                     ? "Saving..."
@@ -604,28 +618,28 @@ function Timetable() {
 
       {/* Delete confirmation */}
       {deleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-xl sm:p-6">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger-light text-danger">
               <Trash2 size={23} />
             </div>
-            <h3 className="mt-4 text-center text-lg font-bold text-gray-900">
+            <h3 className="mt-4 text-center text-lg font-bold text-text-primary">
               Delete Class?
             </h3>
-            <p className="mt-2 text-center text-sm text-gray-500">
+            <p className="mt-2 text-center text-sm text-text-secondary">
               This class will be permanently deleted from your timetable.
             </p>
-            <div className="mt-6 flex gap-3">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <button
                 onClick={() => setDeleteId(null)}
-                className="flex-1 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-600"
+                className="flex-1 rounded-xl border border-border py-3 text-sm font-semibold text-text-secondary transition hover:bg-page"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDelete}
                 disabled={deleting}
-                className="flex-1 rounded-xl bg-red-600 py-3 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                className="flex-1 rounded-xl bg-danger py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60"
               >
                 {deleting ? "Deleting..." : "Delete"}
               </button>
@@ -636,18 +650,20 @@ function Timetable() {
 
       {/* Success popup */}
       {successMessage && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/30 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#e6f4f2] text-[#087e78]">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-3 sm:p-4">
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 text-center shadow-xl sm:p-6">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-light text-primary">
               <BookOpen size={24} />
             </div>
-            <h3 className="mt-4 text-lg font-bold text-gray-900">
+            <h3 className="mt-4 text-lg font-bold text-text-primary">
               Success
             </h3>
-            <p className="mt-2 text-sm text-gray-500">{successMessage}</p>
+            <p className="mt-2 break-words text-sm text-text-secondary">
+              {successMessage}
+            </p>
             <button
               onClick={() => setSuccessMessage("")}
-              className="mt-5 w-full rounded-xl bg-[#087e78] py-3 text-sm font-semibold text-white hover:bg-[#06635f]"
+              className="mt-5 w-full rounded-xl bg-primary py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
             >
               Okay
             </button>

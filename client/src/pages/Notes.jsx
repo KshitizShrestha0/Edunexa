@@ -61,8 +61,7 @@ function Notes() {
       const matchesSubject =
         subjectFilter === "All" || note.subject === subjectFilter;
 
-      const matchesFavorite =
-        !favoriteFilter || note.isFavorite;
+      const matchesFavorite = !favoriteFilter || note.isFavorite;
 
       return matchesSearch && matchesSubject && matchesFavorite;
     });
@@ -164,186 +163,251 @@ function Notes() {
       year: "numeric",
     });
 
+  const inputClass =
+    "w-full min-w-0 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10";
+
+  const closeForm = () => {
+    if (saving) return;
+    setShowForm(false);
+    setEditingId(null);
+  };
+
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#087e78]" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-border border-t-primary" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-7 pb-10">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-sm font-semibold text-[#087e78]">STUDY WORKSPACE</p>
-          <h1 className="mt-1 text-3xl font-bold text-gray-900">My Notes</h1>
-          <p className="mt-2 text-sm text-gray-500">
+    <div className="w-full min-w-0 space-y-5 pb-8 sm:space-y-7">
+      {/* Header */}
+      <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <p className="text-xs font-bold tracking-[0.16em] text-primary">
+            STUDY WORKSPACE
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
+            My Notes
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-text-secondary">
             Keep your ideas, class notes and important information organized.
           </p>
         </div>
 
         <button
           onClick={openCreate}
-          className="flex items-center justify-center gap-2 rounded-xl bg-[#087e78] px-5 py-3 font-semibold text-white hover:bg-[#06635f]"
+          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover sm:w-auto"
         >
           <Plus size={19} />
           Create Note
         </button>
       </div>
 
+      {/* Error */}
       {error && (
-        <div className="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
-          <button onClick={() => setError("")}><X size={18} /></button>
+        <div className="flex min-w-0 items-start justify-between gap-3 rounded-xl border border-danger/20 bg-danger-light p-3 text-sm text-danger sm:p-4">
+          <span className="min-w-0 break-words">{error}</span>
+          <button
+            onClick={() => setError("")}
+            className="shrink-0 rounded-lg p-1 hover:bg-danger/10"
+            aria-label="Close error"
+          >
+            <X size={18} />
+          </button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-gray-500">
-            <span className="text-sm">Total Notes</span>
-            <FileText size={21} className="text-[#087e78]" />
+      {/* Statistics */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-text-secondary sm:text-sm">
+              Total Notes
+            </span>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
+              <FileText size={19} />
+            </div>
           </div>
-          <p className="mt-3 text-3xl font-bold text-gray-900">{notes.length}</p>
+          <p className="mt-3 text-2xl font-bold tabular-nums text-text-primary sm:text-3xl">
+            {notes.length}
+          </p>
         </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-gray-500">
-            <span className="text-sm">Favorites</span>
-            <Heart size={21} className="text-pink-500" />
+        <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-text-secondary sm:text-sm">
+              Favorites
+            </span>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-danger-light text-danger">
+              <Heart size={19} />
+            </div>
           </div>
-          <p className="mt-3 text-3xl font-bold text-gray-900">
+          <p className="mt-3 text-2xl font-bold tabular-nums text-text-primary sm:text-3xl">
             {notes.filter((note) => note.isFavorite).length}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <div className="flex items-center justify-between text-gray-500">
-            <span className="text-sm">Subjects</span>
-            <BookOpen size={21} className="text-blue-600" />
+        <div className="col-span-2 min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:col-span-1 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-text-secondary sm:text-sm">
+              Subjects
+            </span>
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-info-light text-info">
+              <BookOpen size={19} />
+            </div>
           </div>
-          <p className="mt-3 text-3xl font-bold text-gray-900">
+          <p className="mt-3 text-2xl font-bold tabular-nums text-text-primary sm:text-3xl">
             {subjects.length - 1}
           </p>
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm md:flex-row">
-        <div className="relative flex-1">
-          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search notes, content or tags..."
-            className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-[#087e78]"
-          />
+      {/* Search and filters */}
+      <div className="min-w-0 rounded-2xl border border-border bg-surface p-3 shadow-sm sm:p-4">
+        <div className="flex min-w-0 flex-col gap-3 md:flex-row">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              size={18}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
+            />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search notes, content or tags..."
+              className={`${inputClass} pl-10`}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 md:flex">
+            <select
+              value={subjectFilter}
+              onChange={(e) => setSubjectFilter(e.target.value)}
+              className={`${inputClass} min-w-0 md:w-44`}
+            >
+              {subjects.map((subject) => (
+                <option key={subject} value={subject}>
+                  {subject}
+                </option>
+              ))}
+            </select>
+
+            <button
+              onClick={() => setFavoriteFilter(!favoriteFilter)}
+              className={`flex min-w-0 items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition sm:px-4 ${
+                favoriteFilter
+                  ? "border-danger/20 bg-danger-light text-danger"
+                  : "border-border bg-surface text-text-secondary hover:bg-page"
+              }`}
+            >
+              <Star
+                size={17}
+                fill={favoriteFilter ? "currentColor" : "none"}
+              />
+              Favorites
+            </button>
+          </div>
         </div>
-
-        <select
-          value={subjectFilter}
-          onChange={(e) => setSubjectFilter(e.target.value)}
-          className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-[#087e78]"
-        >
-          {subjects.map((subject) => (
-            <option key={subject} value={subject}>{subject}</option>
-          ))}
-        </select>
-
-        <button
-          onClick={() => setFavoriteFilter(!favoriteFilter)}
-          className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold ${
-            favoriteFilter
-              ? "border-pink-200 bg-pink-50 text-pink-600"
-              : "border-gray-200 text-gray-600 hover:bg-gray-50"
-          }`}
-        >
-          <Star size={17} fill={favoriteFilter ? "currentColor" : "none"} />
-          Favorites
-        </button>
       </div>
 
+      {/* Notes grid */}
       {filteredNotes.length === 0 ? (
-        <div className="rounded-2xl border border-gray-100 bg-white py-16 text-center shadow-sm">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e6f4f2] text-[#087e78]">
+        <div className="rounded-2xl border border-border bg-surface px-4 py-14 text-center shadow-sm sm:py-16">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-light text-primary">
             <FileText size={26} />
           </div>
-          <h3 className="mt-4 font-bold text-gray-900">
+          <h3 className="mt-4 font-bold text-text-primary">
             {notes.length === 0 ? "No notes yet" : "No matching notes"}
           </h3>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-text-secondary">
             {notes.length === 0
               ? "Create your first note to get started."
               : "Try changing your search or filters."}
           </p>
           {notes.length === 0 && (
-            <button onClick={openCreate} className="mt-4 font-semibold text-[#087e78] hover:underline">
+            <button
+              onClick={openCreate}
+              className="mt-4 font-semibold text-primary hover:underline"
+            >
               + Create your first note
             </button>
           )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 sm:gap-5">
           {filteredNotes.map((note) => (
             <div
               key={note._id}
-              className="flex min-h-[245px] flex-col rounded-2xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+              className="flex min-h-[235px] min-w-0 flex-col rounded-2xl border border-border bg-surface p-4 shadow-sm transition hover:shadow-md sm:p-5"
             >
               <div className="flex items-start justify-between gap-3">
-                <span className="rounded-full bg-[#e6f4f2] px-3 py-1 text-xs font-semibold text-[#087e78]">
+                <span className="max-w-[80%] truncate rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary">
                   {note.subject || "General"}
                 </span>
                 <button
                   onClick={() => toggleFavorite(note)}
                   title="Toggle favorite"
-                  className={`rounded-lg p-2 ${
-                    note.isFavorite ? "text-amber-500" : "text-gray-300 hover:text-amber-500"
+                  aria-label="Toggle favorite"
+                  className={`shrink-0 rounded-lg p-2 transition ${
+                    note.isFavorite
+                      ? "text-warning"
+                      : "text-text-secondary hover:text-warning"
                   }`}
                 >
-                  <Star size={19} fill={note.isFavorite ? "currentColor" : "none"} />
+                  <Star
+                    size={19}
+                    fill={note.isFavorite ? "currentColor" : "none"}
+                  />
                 </button>
               </div>
 
               <button
                 onClick={() => setSelectedNote(note)}
-                className="mt-4 text-left"
+                className="mt-3 min-w-0 text-left"
               >
-                <h3 className="line-clamp-1 text-lg font-bold text-gray-900 hover:text-[#087e78]">
+                <h3 className="break-words text-base font-bold text-text-primary transition hover:text-primary sm:text-lg">
                   {note.title}
                 </h3>
-                <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm leading-6 text-gray-500">
+                <p className="mt-2 line-clamp-4 whitespace-pre-wrap break-words text-sm leading-6 text-text-secondary">
                   {note.content}
                 </p>
               </button>
 
-              <div className="mt-auto pt-5">
+              <div className="mt-auto min-w-0 pt-5">
                 {(note.tags || []).length > 0 && (
                   <div className="mb-4 flex flex-wrap gap-2">
                     {note.tags.map((tag, index) => (
-                      <span key={`${tag}-${index}`} className="flex items-center gap-1 rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-600">
-                        <Tag size={11} /> {tag}
+                      <span
+                        key={`${tag}-${index}`}
+                        className="flex max-w-full items-center gap-1 rounded-md bg-page px-2 py-1 text-xs text-text-secondary"
+                      >
+                        <Tag size={11} className="shrink-0" />
+                        <span className="break-all">{tag}</span>
                       </span>
                     ))}
                   </div>
                 )}
 
-                <div className="flex items-center justify-between border-t border-gray-100 pt-3">
-                  <span className="flex items-center gap-1.5 text-xs text-gray-400">
-                    <Clock size={13} />
-                    {formatDate(note.updatedAt)}
+                <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+                  <span className="flex min-w-0 items-center gap-1.5 text-xs text-text-secondary">
+                    <Clock size={13} className="shrink-0" />
+                    <span className="truncate">{formatDate(note.updatedAt)}</span>
                   </span>
-                  <div className="flex gap-1">
+                  <div className="flex shrink-0 gap-1">
                     <button
                       onClick={() => openEdit(note)}
-                      className="rounded-lg p-2 text-gray-500 hover:bg-[#e6f4f2] hover:text-[#087e78]"
+                      className="rounded-lg p-2 text-text-secondary transition hover:bg-primary-light hover:text-primary"
                       title="Edit"
+                      aria-label="Edit note"
                     >
                       <Pencil size={16} />
                     </button>
                     <button
                       onClick={() => setDeleteId(note._id)}
-                      className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                      className="rounded-lg p-2 text-text-secondary transition hover:bg-danger-light hover:text-danger"
                       title="Delete"
+                      aria-label="Delete note"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -357,94 +421,117 @@ function Notes() {
 
       {/* Create / Edit modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-4">
-          <div className="my-auto w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mb-5 flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-[2px] sm:p-5">
+          <div className="my-auto max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl sm:p-6">
+            <div className="mb-5 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-text-primary sm:text-xl">
                   {editingId ? "Edit Note" : "Create New Note"}
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">Write down your thoughts and study notes.</p>
+                <p className="mt-1 text-xs leading-5 text-text-secondary sm:text-sm">
+                  Write down your thoughts and study notes.
+                </p>
               </div>
-              <button onClick={() => setShowForm(false)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100">
+              <button
+                onClick={closeForm}
+                className="shrink-0 rounded-lg p-2 text-text-secondary hover:bg-page"
+                aria-label="Close form"
+              >
                 <X size={20} />
               </button>
             </div>
 
             <form onSubmit={handleSave} className="space-y-4">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-gray-700">Title *</label>
+                <label className="mb-1.5 block text-sm font-semibold text-text-primary">
+                  Title *
+                </label>
                 <input
                   required
                   maxLength={150}
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder="e.g. JavaScript Fundamentals"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-gray-700">Subject</label>
+                <label className="mb-1.5 block text-sm font-semibold text-text-primary">
+                  Subject
+                </label>
                 <input
                   maxLength={100}
                   value={form.subject}
                   onChange={(e) => setForm({ ...form, subject: e.target.value })}
                   placeholder="e.g. Programming"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-gray-700">Content *</label>
+                <label className="mb-1.5 block text-sm font-semibold text-text-primary">
+                  Content *
+                </label>
                 <textarea
                   required
                   maxLength={50000}
-                  rows={9}
+                  rows={8}
                   value={form.content}
                   onChange={(e) => setForm({ ...form, content: e.target.value })}
                   placeholder="Write your notes here..."
-                  className="w-full resize-y rounded-xl border border-gray-200 px-4 py-3 text-sm leading-6 outline-none focus:border-[#087e78]"
+                  className={`${inputClass} resize-y leading-6`}
                 />
-                <p className="mt-1 text-right text-xs text-gray-400">
+                <p className="mt-1 text-right text-xs text-text-secondary">
                   {form.content.length}/50000
                 </p>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-gray-700">Tags</label>
+                <label className="mb-1.5 block text-sm font-semibold text-text-primary">
+                  Tags
+                </label>
                 <input
                   value={form.tags}
                   onChange={(e) => setForm({ ...form, tags: e.target.value })}
                   placeholder="javascript, basics, exam (comma separated)"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                  className={inputClass}
                 />
               </div>
 
-              <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-gray-50 p-3">
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-page p-3">
                 <input
                   type="checkbox"
                   checked={form.isFavorite}
-                  onChange={(e) => setForm({ ...form, isFavorite: e.target.checked })}
-                  className="h-4 w-4 accent-[#087e78]"
+                  onChange={(e) =>
+                    setForm({ ...form, isFavorite: e.target.checked })
+                  }
+                  className="h-4 w-4 shrink-0 accent-primary"
                 />
-                <span className="text-sm font-medium text-gray-700">Mark as favorite</span>
+                <span className="text-sm font-medium text-text-primary">
+                  Mark as favorite
+                </span>
               </label>
 
-              <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
+              <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
-                  onClick={() => setShowForm(false)}
-                  className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-600"
+                  onClick={closeForm}
+                  disabled={saving}
+                  className="w-full rounded-xl border border-border px-5 py-3 text-sm font-semibold text-text-secondary transition hover:bg-page disabled:opacity-60 sm:w-auto"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-[#087e78] px-6 py-3 text-sm font-semibold text-white hover:bg-[#06635f] disabled:opacity-60"
+                  className="w-full rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:opacity-60 sm:w-auto"
                 >
-                  {saving ? "Saving..." : editingId ? "Save Changes" : "Create Note"}
+                  {saving
+                    ? "Saving..."
+                    : editingId
+                      ? "Save Changes"
+                      : "Create Note"}
                 </button>
               </div>
             </form>
@@ -454,34 +541,50 @@ function Notes() {
 
       {/* Note details */}
       {selectedNote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-4">
-          <div className="my-auto w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-[2px] sm:p-5">
+          <div className="my-auto max-h-[94dvh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="rounded-full bg-[#e6f4f2] px-3 py-1 text-xs font-semibold text-[#087e78]">
+              <div className="min-w-0">
+                <span className="inline-block max-w-full truncate rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary">
                   {selectedNote.subject || "General"}
                 </span>
-                <h2 className="mt-4 text-2xl font-bold text-gray-900">{selectedNote.title}</h2>
+                <h2 className="mt-3 break-words text-xl font-bold text-text-primary sm:mt-4 sm:text-2xl">
+                  {selectedNote.title}
+                </h2>
               </div>
-              <button onClick={() => setSelectedNote(null)} className="rounded-lg p-2 text-gray-500 hover:bg-gray-100">
+              <button
+                onClick={() => setSelectedNote(null)}
+                className="shrink-0 rounded-lg p-2 text-text-secondary hover:bg-page"
+                aria-label="Close note details"
+              >
                 <X size={20} />
               </button>
             </div>
-            <div className="mt-5 max-h-[50vh] overflow-y-auto whitespace-pre-wrap text-sm leading-7 text-gray-700">
+
+            <div className="mt-5 max-h-[45dvh] overflow-y-auto whitespace-pre-wrap break-words text-sm leading-7 text-text-secondary">
               {selectedNote.content}
             </div>
+
             {(selectedNote.tags || []).length > 0 && (
               <div className="mt-5 flex flex-wrap gap-2">
                 {selectedNote.tags.map((tag, index) => (
-                  <span key={`${tag}-${index}`} className="rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-600">
+                  <span
+                    key={`${tag}-${index}`}
+                    className="max-w-full break-all rounded-md bg-page px-2 py-1 text-xs text-text-secondary"
+                  >
                     #{tag}
                   </span>
                 ))}
               </div>
             )}
-            <div className="mt-6 flex justify-end gap-3 border-t border-gray-100 pt-4">
-              <button onClick={() => openEdit(selectedNote)} className="flex items-center gap-2 rounded-xl bg-[#087e78] px-4 py-2.5 text-sm font-semibold text-white">
-                <Pencil size={16} /> Edit Note
+
+            <div className="mt-6 flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+              <button
+                onClick={() => openEdit(selectedNote)}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover sm:w-auto"
+              >
+                <Pencil size={16} />
+                Edit Note
               </button>
             </div>
           </div>
@@ -490,26 +593,29 @@ function Notes() {
 
       {/* Delete confirmation */}
       {deleteId && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-3 backdrop-blur-[2px]">
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-danger-light text-danger">
               <Trash2 size={23} />
             </div>
-            <h3 className="mt-4 text-center text-lg font-bold text-gray-900">Delete Note?</h3>
-            <p className="mt-2 text-center text-sm text-gray-500">
+            <h3 className="mt-4 text-center text-lg font-bold text-text-primary">
+              Delete Note?
+            </h3>
+            <p className="mt-2 text-center text-sm leading-6 text-text-secondary">
               This note will be permanently deleted.
             </p>
             <div className="mt-6 flex gap-3">
               <button
                 onClick={() => setDeleteId(null)}
-                className="flex-1 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-gray-600"
+                disabled={deleting}
+                className="flex-1 rounded-xl border border-border py-3 text-sm font-semibold text-text-secondary hover:bg-page disabled:opacity-60"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDelete}
                 disabled={deleting}
-                className="flex-1 rounded-xl bg-red-600 py-3 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                className="flex-1 rounded-xl bg-danger py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
               >
                 {deleting ? "Deleting..." : "Delete"}
               </button>
@@ -520,16 +626,18 @@ function Notes() {
 
       {/* Success popup */}
       {success && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/30 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#e6f4f2] text-[#087e78]">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/30 p-3 backdrop-blur-[2px]">
+          <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 text-center shadow-2xl sm:p-6">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success-light text-success">
               <BookOpen size={24} />
             </div>
-            <h3 className="mt-4 text-lg font-bold text-gray-900">Success</h3>
-            <p className="mt-2 text-sm text-gray-500">{success}</p>
+            <h3 className="mt-4 text-lg font-bold text-text-primary">
+              Success
+            </h3>
+            <p className="mt-2 text-sm text-text-secondary">{success}</p>
             <button
               onClick={() => setSuccess("")}
-              className="mt-5 w-full rounded-xl bg-[#087e78] py-3 text-sm font-semibold text-white hover:bg-[#06635f]"
+              className="mt-5 w-full rounded-xl bg-primary py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
             >
               Okay
             </button>

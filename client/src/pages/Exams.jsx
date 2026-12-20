@@ -81,7 +81,10 @@ function Exams() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.subject.trim() || !form.examDate) return;
+
+    if (!form.title.trim() || !form.subject.trim() || !form.examDate) {
+      return;
+    }
 
     try {
       setSaving(true);
@@ -135,9 +138,11 @@ function Exams() {
   };
 
   const filteredExams = exams.filter((exam) => {
+    const query = search.toLowerCase();
+
     const matchesSearch =
-      exam.title?.toLowerCase().includes(search.toLowerCase()) ||
-      exam.subject?.toLowerCase().includes(search.toLowerCase());
+      exam.title?.toLowerCase().includes(query) ||
+      exam.subject?.toLowerCase().includes(query);
 
     const matchesFilter =
       filter === "all" || exam.status === filter;
@@ -163,26 +168,46 @@ function Exams() {
         })
       : "Date not set";
 
-  const isPast = (date) =>
-    date && new Date(date).setHours(0, 0, 0, 0) <
-      new Date().setHours(0, 0, 0, 0);
+  const stats = [
+    {
+      label: "Total Exams",
+      value: exams.length,
+      icon: BookOpen,
+      iconStyle: "bg-info-light text-info",
+    },
+    {
+      label: "Upcoming Exams",
+      value: upcomingCount,
+      icon: CalendarDays,
+      iconStyle: "bg-ai-light text-ai",
+    },
+    {
+      label: "Completed Exams",
+      value: completedCount,
+      icon: Check,
+      iconStyle: "bg-success-light text-success",
+    },
+  ];
+
+  const inputClass =
+    "w-full min-w-0 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
 
   return (
-    <div className="space-y-6">
+    <div className="w-full min-w-0 space-y-5 sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 md:text-3xl">
+      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold text-text-primary sm:text-3xl">
             Exams
           </h1>
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-1.5 text-sm text-text-secondary">
             Track your upcoming exams and stay prepared.
           </p>
         </div>
 
         <button
           onClick={openCreateModal}
-          className="flex items-center gap-2 rounded-xl bg-[#087e78] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#06635f]"
+          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto"
         >
           <Plus size={18} />
           Add Exam
@@ -190,38 +215,24 @@ function Exams() {
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {[
-          {
-            label: "Total Exams",
-            value: exams.length,
-            icon: BookOpen,
-            color: "bg-blue-50 text-blue-600",
-          },
-          {
-            label: "Upcoming Exams",
-            value: upcomingCount,
-            icon: CalendarDays,
-            color: "bg-purple-50 text-purple-600",
-          },
-          {
-            label: "Completed Exams",
-            value: completedCount,
-            icon: Check,
-            color: "bg-green-50 text-green-600",
-          },
-        ].map((item) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        {stats.map((item) => (
           <div
             key={item.label}
-            className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
+            className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5"
           >
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-500">{item.label}</p>
-              <div className={`rounded-xl p-3 ${item.color}`}>
-                <item.icon size={20} />
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 text-xs font-medium text-text-secondary sm:text-sm">
+                {item.label}
+              </p>
+              <div
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${item.iconStyle}`}
+              >
+                <item.icon size={19} />
               </div>
             </div>
-            <p className="mt-4 text-3xl font-bold text-gray-900">
+
+            <p className="mt-3 text-2xl font-bold text-text-primary sm:mt-4 sm:text-3xl">
               {item.value}
             </p>
           </div>
@@ -229,29 +240,29 @@ function Exams() {
       </div>
 
       {/* Search and Filter */}
-      <div className="flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm md:flex-row md:items-center md:justify-between">
-        <div className="relative w-full md:max-w-sm">
+      <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5 md:flex-row md:items-center md:justify-between">
+        <div className="relative w-full min-w-0 md:max-w-sm">
           <Search
             size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
           />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search exam or subject..."
-            className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-4 text-sm outline-none focus:border-[#087e78]"
+            className={`${inputClass} pl-10`}
           />
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
           {["all", "upcoming", "completed"].map((item) => (
             <button
               key={item}
               onClick={() => setFilter(item)}
-              className={`rounded-lg px-4 py-2 text-xs font-semibold capitalize ${
+              className={`rounded-xl px-3 py-2.5 text-xs font-semibold capitalize transition sm:px-4 ${
                 filter === item
-                  ? "bg-[#087e78] text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  ? "bg-primary text-white"
+                  : "border border-border bg-page text-text-secondary hover:bg-primary-light hover:text-primary"
               }`}
             >
               {item}
@@ -261,65 +272,87 @@ function Exams() {
       </div>
 
       {/* Exam List */}
-      <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="font-bold text-gray-900">Exam Schedule</h2>
+      <section className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="font-bold text-text-primary">
+              Exam Schedule
+            </h2>
+            <p className="mt-1 text-xs text-text-secondary">
+              {filteredExams.length} exam
+              {filteredExams.length !== 1 ? "s" : ""} found
+            </p>
+          </div>
+
           <button
             onClick={loadExams}
-            className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+            disabled={loading}
+            className="shrink-0 rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-page hover:text-primary disabled:opacity-50"
             title="Refresh exams"
           >
-            <RefreshCw size={17} />
+            <RefreshCw
+              size={17}
+              className={loading ? "animate-spin" : ""}
+            />
           </button>
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="h-9 w-9 animate-spin rounded-full border-4 border-gray-200 border-t-[#087e78]" />
+          <div className="flex justify-center py-14">
+            <div className="h-9 w-9 animate-spin rounded-full border-4 border-border border-t-primary" />
           </div>
         ) : error ? (
           <div className="py-10 text-center">
-            <AlertCircle className="mx-auto text-red-500" size={32} />
-            <p className="mt-3 text-sm text-red-600">{error}</p>
+            <AlertCircle
+              className="mx-auto text-danger"
+              size={32}
+            />
+            <p className="mt-3 break-words text-sm text-danger">
+              {error}
+            </p>
             <button
               onClick={loadExams}
-              className="mt-3 text-sm font-semibold text-[#087e78]"
+              className="mt-3 text-sm font-semibold text-primary hover:underline"
             >
               Try again
             </button>
           </div>
         ) : filteredExams.length === 0 ? (
-          <div className="py-14 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e6f4f2] text-[#087e78]">
+          <div className="py-12 text-center sm:py-14">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-light text-primary">
               <CalendarDays size={27} />
             </div>
-            <h3 className="mt-4 font-semibold text-gray-800">
+
+            <h3 className="mt-4 font-semibold text-text-primary">
               {search || filter !== "all"
                 ? "No matching exams"
                 : "No exams scheduled"}
             </h3>
-            <p className="mt-2 text-sm text-gray-400">
+
+            <p className="mt-2 text-sm text-text-secondary">
               Add your exam schedule to stay organized.
             </p>
+
             {!search && filter === "all" && (
               <button
                 onClick={openCreateModal}
-                className="mt-5 rounded-xl bg-[#087e78] px-5 py-2.5 text-sm font-semibold text-white"
+                className="mt-5 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover"
               >
                 Add Your First Exam
               </button>
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
             {filteredExams.map((exam) => (
               <div
                 key={exam._id}
-                className="rounded-xl border border-gray-100 p-5 transition hover:border-gray-200"
+                className="min-w-0 rounded-xl border border-border p-4 transition hover:border-primary/40 sm:p-5"
               >
-                <div className="flex items-start justify-between gap-3">
+                {/* Exam heading */}
+                <div className="flex min-w-0 items-start justify-between gap-3">
                   <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-[#e6f4f2] text-[#087e78]">
+                    <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-primary-light text-primary">
                       <span className="text-[10px] font-semibold uppercase">
                         {exam.examDate
                           ? new Date(exam.examDate).toLocaleDateString(
@@ -336,67 +369,86 @@ function Exams() {
                     </div>
 
                     <div className="min-w-0">
-                      <h3 className="break-words font-bold text-gray-900">
+                      <h3 className="break-words font-bold text-text-primary">
                         {exam.title}
                       </h3>
-                      <p className="mt-1 text-sm text-[#087e78]">
+                      <p className="mt-1 break-words text-sm font-medium text-primary">
                         {exam.subject}
                       </p>
                     </div>
                   </div>
 
                   <span
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${
+                    className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize sm:px-3 sm:text-xs ${
                       exam.status === "completed"
-                        ? "bg-green-50 text-green-700"
-                        : "bg-blue-50 text-blue-700"
+                        ? "bg-success-light text-success"
+                        : "bg-info-light text-info"
                     }`}
                   >
                     {exam.status || "upcoming"}
                   </span>
                 </div>
 
-                <div className="mt-5 space-y-2 border-t border-gray-100 pt-4">
-                  <p className="flex items-center gap-2 text-xs text-gray-500">
-                    <CalendarDays size={15} />
-                    {formatDate(exam.examDate)}
+                {/* Exam details */}
+                <div className="mt-5 min-w-0 space-y-3 border-t border-border pt-4">
+                  <p className="flex min-w-0 items-start gap-2 text-xs text-text-secondary sm:text-sm">
+                    <CalendarDays
+                      size={15}
+                      className="mt-0.5 shrink-0"
+                    />
+                    <span className="break-words">
+                      {formatDate(exam.examDate)}
+                    </span>
                   </p>
 
                   {(exam.startTime || exam.endTime) && (
-                    <p className="flex items-center gap-2 text-xs text-gray-500">
-                      <Clock size={15} />
-                      {exam.startTime || "--"} - {exam.endTime || "--"}
+                    <p className="flex min-w-0 items-start gap-2 text-xs text-text-secondary sm:text-sm">
+                      <Clock
+                        size={15}
+                        className="mt-0.5 shrink-0"
+                      />
+                      <span className="break-words">
+                        {exam.startTime || "--"} - {exam.endTime || "--"}
+                      </span>
                     </p>
                   )}
 
                   {exam.location && (
-                    <p className="flex items-center gap-2 text-xs text-gray-500">
-                      <MapPin size={15} />
-                      {exam.location}
+                    <p className="flex min-w-0 items-start gap-2 text-xs text-text-secondary sm:text-sm">
+                      <MapPin
+                        size={15}
+                        className="mt-0.5 shrink-0"
+                      />
+                      <span className="break-words">
+                        {exam.location}
+                      </span>
                     </p>
                   )}
 
                   {exam.description && (
-                    <p className="pt-2 text-xs leading-5 text-gray-500">
+                    <p className="break-words pt-1 text-xs leading-5 text-text-secondary sm:text-sm">
                       {exam.description}
                     </p>
                   )}
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+                {/* Actions */}
+                <div className="mt-5 flex min-w-0 flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <select
                     value={exam.status || "upcoming"}
-                    onChange={(e) => updateStatus(exam, e.target.value)}
-                    className="rounded-lg border border-gray-200 px-3 py-2 text-xs outline-none focus:border-[#087e78]"
+                    onChange={(e) =>
+                      updateStatus(exam, e.target.value)
+                    }
+                    className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-xs text-text-primary outline-none transition focus:border-primary sm:w-auto"
                   >
                     <option value="upcoming">Upcoming</option>
                     <option value="completed">Completed</option>
                   </select>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 self-end sm:self-auto">
                     <button
                       onClick={() => openEditModal(exam)}
-                      className="rounded-lg p-2 text-gray-500 hover:bg-blue-50 hover:text-blue-600"
+                      className="rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-info-light hover:text-info"
                       title="Edit exam"
                     >
                       <Pencil size={16} />
@@ -404,7 +456,7 @@ function Exams() {
 
                     <button
                       onClick={() => setDeleteExam(exam)}
-                      className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-600"
+                      className="rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-danger-light hover:text-danger"
                       title="Delete exam"
                     >
                       <Trash2 size={16} />
@@ -419,21 +471,21 @@ function Exams() {
 
       {/* Create / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-gray-950/40 p-4 backdrop-blur-sm">
-          <div className="my-auto w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-sm sm:p-5">
+          <div className="my-auto max-h-[94dvh] w-full max-w-xl overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-2xl sm:p-6">
+            <div className="mb-5 flex items-start justify-between gap-3 sm:mb-6">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-text-primary sm:text-xl">
                   {editingExam ? "Edit Exam" : "Add New Exam"}
                 </h2>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-xs text-text-secondary sm:text-sm">
                   Enter your examination details.
                 </p>
               </div>
 
               <button
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
+                className="shrink-0 rounded-xl p-2 text-text-secondary transition hover:bg-page"
               >
                 <X size={20} />
               </button>
@@ -441,8 +493,8 @@ function Exams() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-text-primary">
                     Exam Title *
                   </label>
                   <input
@@ -453,12 +505,12 @@ function Exams() {
                       setForm({ ...form, title: e.target.value })
                     }
                     placeholder="e.g. First Terminal Exam"
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                    className={inputClass}
                   />
                 </div>
 
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                <div className="min-w-0">
+                  <label className="mb-2 block text-sm font-medium text-text-primary">
                     Subject *
                   </label>
                   <input
@@ -469,13 +521,13 @@ function Exams() {
                       setForm({ ...form, subject: e.target.value })
                     }
                     placeholder="e.g. Mathematics"
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-text-primary">
                   Exam Date *
                 </label>
                 <input
@@ -485,13 +537,13 @@ function Exams() {
                   onChange={(e) =>
                     setForm({ ...form, examDate: e.target.value })
                   }
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                  className={inputClass}
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                  <label className="mb-2 block text-sm font-medium text-text-primary">
                     Start Time
                   </label>
                   <input
@@ -500,12 +552,12 @@ function Exams() {
                     onChange={(e) =>
                       setForm({ ...form, startTime: e.target.value })
                     }
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                    className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
+                  <label className="mb-2 block text-sm font-medium text-text-primary">
                     End Time
                   </label>
                   <input
@@ -514,13 +566,13 @@ function Exams() {
                     onChange={(e) =>
                       setForm({ ...form, endTime: e.target.value })
                     }
-                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-text-primary">
                   Location
                 </label>
                 <input
@@ -530,12 +582,12 @@ function Exams() {
                     setForm({ ...form, location: e.target.value })
                   }
                   placeholder="e.g. Room 201"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                  className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
+                <label className="mb-2 block text-sm font-medium text-text-primary">
                   Description
                 </label>
                 <textarea
@@ -546,15 +598,15 @@ function Exams() {
                     setForm({ ...form, description: e.target.value })
                   }
                   placeholder="Additional exam information..."
-                  className="w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#087e78]"
+                  className={`${inputClass} resize-none`}
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-3">
+              <div className="flex flex-col-reverse gap-3 border-t border-border pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50"
+                  className="w-full rounded-xl border border-border px-5 py-3 text-sm font-semibold text-text-secondary transition hover:bg-page sm:w-auto"
                 >
                   Cancel
                 </button>
@@ -562,7 +614,7 @@ function Exams() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-[#087e78] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#06635f] disabled:opacity-60"
+                  className="w-full rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 >
                   {saving
                     ? "Saving..."
@@ -579,36 +631,36 @@ function Exams() {
       {/* Delete Confirmation Modal */}
       {deleteExam && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-gray-950/50 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 backdrop-blur-sm sm:p-5"
           onClick={(e) => {
             if (e.target === e.currentTarget && !deleting) {
               setDeleteExam(null);
             }
           }}
         >
-          <div className="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-6 shadow-2xl">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
+          <div className="my-auto w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-danger-light text-danger">
               <AlertTriangle size={27} />
             </div>
 
             <div className="mt-5 text-center">
-              <h2 className="text-xl font-bold text-gray-900">
+              <h2 className="text-xl font-bold text-text-primary">
                 Delete this exam?
               </h2>
-              <p className="mt-2 text-sm leading-6 text-gray-500">
+              <p className="mt-2 break-words text-sm leading-6 text-text-secondary">
                 Are you sure you want to delete{" "}
-                <span className="font-semibold text-gray-800">
+                <span className="font-semibold text-text-primary">
                   "{deleteExam.title}"
                 </span>
                 ? This action cannot be undone.
               </p>
             </div>
 
-            <div className="mt-7 flex gap-3">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <button
                 disabled={deleting}
                 onClick={() => setDeleteExam(null)}
-                className="flex-1 rounded-xl border border-gray-200 px-4 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+                className="flex-1 rounded-xl border border-border px-4 py-3 text-sm font-semibold text-text-secondary transition hover:bg-page disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -616,7 +668,7 @@ function Exams() {
               <button
                 disabled={deleting}
                 onClick={handleDelete}
-                className="flex-1 rounded-xl bg-red-500 px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex-1 rounded-xl bg-danger px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {deleting ? "Deleting..." : "Yes, Delete"}
               </button>
