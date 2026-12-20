@@ -9,7 +9,6 @@ import {
   Plane, ListChecks, ArrowUpRight, ArrowLeft,
 } from "lucide-react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
-
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 
@@ -34,7 +33,6 @@ const PROFILE_TABS = [
 
 const getSafeUrl = (url) => {
   if (!url?.trim()) return "";
-
   const value = /^https?:\/\//i.test(url.trim())
     ? url.trim()
     : `https://${url.trim()}`;
@@ -59,7 +57,6 @@ const getDueInfo = (value) => {
   if (!value) return { label: "No date", tone: "text-text-secondary" };
 
   const due = new Date(value);
-
   if (Number.isNaN(due.getTime())) {
     return { label: "No date", tone: "text-text-secondary" };
   }
@@ -104,7 +101,6 @@ function SectionHeading({ icon: Icon, title, description, action }) {
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
           <Icon size={19} />
         </div>
-
         <div className="min-w-0">
           <h2 className="font-bold text-text-primary">{title}</h2>
           {description && (
@@ -428,6 +424,7 @@ function Profile() {
   const [originalProfile, setOriginalProfile] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [activeTab, setActiveTab] = useState("about");
+  const [skillInput, setSkillInput] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -507,6 +504,30 @@ function Profile() {
     }));
   };
 
+  const addSkill = () => {
+    const skill = skillInput.trim();
+    if (!skill) return;
+
+    const exists = profile.skills.some(
+      (item) => item.toLowerCase() === skill.toLowerCase()
+    );
+
+    if (exists) {
+      setSkillInput("");
+      return;
+    }
+
+    updateField("skills", [...profile.skills, skill]);
+    setSkillInput("");
+  };
+
+  const removeSkill = (index) => {
+    updateField(
+      "skills",
+      profile.skills.filter((_, i) => i !== index)
+    );
+  };
+
   const handlePhotoSelect = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -537,7 +558,9 @@ function Profile() {
       if (!newAvatar) throw new Error("No avatar URL returned.");
 
       setProfile((prev) => ({ ...prev, avatar: newAvatar }));
-      setOriginalProfile((prev) => prev ? { ...prev, avatar: newAvatar } : prev);
+      setOriginalProfile((prev) =>
+        prev ? { ...prev, avatar: newAvatar } : prev
+      );
 
       if (updateUser) updateUser({ ...updatedUser, avatar: newAvatar });
 
@@ -640,11 +663,6 @@ function Profile() {
   const linkedinUrl = getSafeUrl(profile.socialLinks.linkedin);
   const websiteUrl = getSafeUrl(profile.socialLinks.website);
 
-  const totalEntries =
-    profile.projects.length +
-    profile.achievements.length +
-    profile.certificates.length;
-
   const localTime = now.toLocaleTimeString([], {
     hour: "numeric",
     minute: "2-digit",
@@ -696,7 +714,6 @@ function Profile() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 pb-4">
-      {/* Page heading */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
@@ -718,12 +735,13 @@ function Profile() {
         </div>
       </div>
 
-      {/* Alerts */}
       {error && (
         <div className="flex items-start gap-2.5 rounded-xl border border-danger/20 bg-danger-light p-3.5 text-sm text-danger">
           <AlertCircle size={17} className="mt-0.5 shrink-0" />
           <span className="flex-1">{error}</span>
-          <button type="button" onClick={() => setError("")}><X size={17} /></button>
+          <button type="button" onClick={() => setError("")}>
+            <X size={17} />
+          </button>
         </div>
       )}
 
@@ -731,23 +749,19 @@ function Profile() {
         <div className="flex items-start gap-2.5 rounded-xl border border-success/20 bg-success-light p-3.5 text-sm text-success">
           <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
           <span className="flex-1">{success}</span>
-          <button type="button" onClick={() => setSuccess("")}><X size={17} /></button>
+          <button type="button" onClick={() => setSuccess("")}>
+            <X size={17} />
+          </button>
         </div>
       )}
 
       {!isEditing ? (
-        /* PROFILE VIEW MODE */
         <div className={`${cardClass} mx-auto w-full max-w-3xl overflow-hidden`}>
-          {/* Profile header */}
           <div className="border-b border-border bg-primary-light/30 px-5 py-7 sm:px-8">
             <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
               <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-surface bg-primary-light text-2xl font-extrabold text-primary shadow-sm sm:h-24 sm:w-24">
                 {profile.avatar ? (
-                  <img
-                    src={profile.avatar}
-                    alt="Profile"
-                    className="h-full w-full object-cover"
-                  />
+                  <img src={profile.avatar} alt="Profile" className="h-full w-full object-cover" />
                 ) : initials}
               </div>
 
@@ -780,11 +794,9 @@ function Profile() {
             </div>
           </div>
 
-          {/* Profile tabs */}
           <div className="grid grid-cols-3 border-b border-border">
             {PROFILE_TABS.map((tab) => {
               const active = activeTab === tab.id;
-
               return (
                 <button
                   key={tab.id}
@@ -805,7 +817,6 @@ function Profile() {
             })}
           </div>
 
-          {/* Tab content */}
           <div className="min-h-[300px] px-5 py-6 sm:px-8 sm:py-8">
             {activeTab === "about" && (
               <div>
@@ -857,10 +868,6 @@ function Profile() {
                     );
                   })}
                 </div>
-
-                <p className="mt-4 text-center text-xs text-text-secondary">
-                  {totalEntries} total portfolio entries
-                </p>
               </div>
             )}
 
@@ -989,7 +996,6 @@ function Profile() {
             {activeTab === "contact" && (
               <div>
                 <h3 className={sectionTitleClass}>Contact Information</h3>
-
                 {contactRows.length ? (
                   <ul className="space-y-4">
                     {contactRows.map((row) => {
@@ -1032,22 +1038,9 @@ function Profile() {
               </div>
             )}
           </div>
-
-          {/* Bottom edit action */}
-          <div className="border-t border-border bg-page/40 px-5 py-4 sm:px-8">
-            <button
-              type="button"
-              onClick={handleEdit}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
-            >
-              <Pencil size={16} /> Edit Profile
-            </button>
-          </div>
         </div>
       ) : (
-        /* EDIT PROFILE MODE */
         <form onSubmit={handleSave} className="space-y-6">
-          {/* Edit profile overview */}
           <section className={`${cardClass} p-5 sm:p-7`}>
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex min-w-0 items-center gap-4">
@@ -1105,7 +1098,6 @@ function Profile() {
             </p>
           </section>
 
-          {/* Statistics */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {stats.map((stat) => {
               const Icon = stat.icon;
@@ -1125,7 +1117,6 @@ function Profile() {
 
           <div className="grid min-w-0 gap-6 lg:grid-cols-3">
             <div className="min-w-0 space-y-6 lg:col-span-2">
-              {/* Tasks */}
               <InfoCard
                 title="My Tasks"
                 icon={ListChecks}
@@ -1171,7 +1162,6 @@ function Profile() {
                 )}
               </InfoCard>
 
-              {/* Personal information */}
               <section id="personal-info" className={`${cardClass} scroll-mt-6 p-5 sm:p-6`}>
                 <SectionHeading icon={User} title="Personal Information" description="Your basic profile details" />
                 <div className="space-y-4">
@@ -1214,33 +1204,68 @@ function Profile() {
 
               {/* Skills */}
               <section className={`${cardClass} p-5 sm:p-6`}>
-                <SectionHeading icon={Code2} title="Skills" description="Your technical and personal skills" />
-                <label className="mb-1.5 block text-xs font-semibold text-text-primary">Add Your Skills</label>
-                <input
-                  value={profile.skills.join(", ")}
-                  onChange={(e) =>
-                    updateField(
-                      "skills",
-                      e.target.value.split(",").map((s) => s.trim()).filter(Boolean)
-                    )
-                  }
-                  placeholder="React, JavaScript, Node.js, MongoDB..."
-                  className={inputClass}
+                <SectionHeading
+                  icon={Code2}
+                  title="Skills"
+                  description="Your technical and personal skills"
                 />
-                <p className="mt-2 text-xs text-text-secondary">Separate each skill with a comma.</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {profile.skills.map((skill, index) => (
-                    <span key={`${skill}-${index}`} className="rounded-lg border border-primary/10 bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary">
-                      {skill}
-                    </span>
-                  ))}
-                  {profile.skills.length === 0 && (
-                    <p className="text-sm text-text-secondary">Your added skills will appear here.</p>
+
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <input
+                    value={skillInput}
+                    onChange={(e) => setSkillInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addSkill();
+                      }
+                    }}
+                    placeholder="Enter a skill, e.g. React"
+                    className={inputClass}
+                  />
+
+                  <button
+                    type="button"
+                    onClick={addSkill}
+                    className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
+                  >
+                    <Plus size={16} />
+                    Add Skill
+                  </button>
+                </div>
+
+                <div className="mt-4">
+                  <p className="mb-3 text-xs font-semibold text-text-secondary">
+                    Your Skills ({profile.skills.length})
+                  </p>
+
+                  {profile.skills.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {profile.skills.map((skill, index) => (
+                        <span
+                          key={`${skill}-${index}`}
+                          className="inline-flex items-center gap-2 rounded-lg border border-primary/15 bg-primary-light px-3 py-2 text-xs font-semibold text-primary"
+                        >
+                          {skill}
+                          <button
+                            type="button"
+                            onClick={() => removeSkill(index)}
+                            title={`Remove ${skill}`}
+                            className="rounded-md p-0.5 transition hover:bg-danger-light hover:text-danger"
+                          >
+                            <X size={13} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-text-secondary">
+                      No skills added yet.
+                    </p>
                   )}
                 </div>
               </section>
 
-              {/* Projects */}
               <EntrySection
                 title="Projects"
                 description="Showcase your work and personal projects."
@@ -1256,7 +1281,6 @@ function Profile() {
                 ]}
               />
 
-              {/* Achievements */}
               <EntrySection
                 title="Achievements"
                 description="Add your academic and personal achievements."
@@ -1271,7 +1295,6 @@ function Profile() {
                 ]}
               />
 
-              {/* Certificates */}
               <EntrySection
                 title="Certificates"
                 description="Show your courses and professional certificates."
@@ -1286,7 +1309,6 @@ function Profile() {
                 ]}
               />
 
-              {/* Social links */}
               <section className={`${cardClass} p-5 sm:p-6`}>
                 <SectionHeading icon={Globe} title="Social Links" description="Connect your social profiles and website" />
                 <div className="space-y-4">
@@ -1332,7 +1354,6 @@ function Profile() {
               </section>
             </div>
 
-            {/* Sidebar */}
             <aside className="min-w-0 space-y-6 lg:col-span-1">
               <InfoCard title="About Me" icon={User}>
                 {profile.bio?.trim() ? (
@@ -1342,36 +1363,16 @@ function Profile() {
                 ) : (
                   <div className="py-2 text-center">
                     <User size={25} className="mx-auto mb-2 text-text-secondary/50" />
-                    <p className="text-sm text-text-secondary">Use this space to tell people about yourself.</p>
+                    <p className="text-sm text-text-secondary">
+                      Use this space to tell people about yourself.
+                    </p>
                   </div>
                 )}
               </InfoCard>
-
-              <div className="rounded-2xl border border-primary/15 bg-primary-light/40 p-5">
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-primary">
-                  <Sparkles size={19} />
-                </div>
-                <h3 className="text-sm font-bold text-text-primary">Your Portfolio</h3>
-                <p className="mt-1 text-xs leading-5 text-text-secondary">
-                  Keep your profile updated to showcase your skills and work.
-                </p>
-                <div className="mt-4 border-t border-primary/10 pt-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-text-secondary">Total portfolio entries</span>
-                    <span className="font-bold text-primary">{totalEntries}</span>
-                  </div>
-                </div>
-              </div>
             </aside>
           </div>
 
-          {/* Save bar */}
-          <div className="sticky bottom-20 z-10 flex flex-col gap-3 rounded-xl border border-border bg-surface/95 p-3 shadow-lg backdrop-blur-md sm:bottom-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div className="hidden sm:block">
-              <p className="text-sm font-bold text-text-primary">{totalEntries} portfolio entries</p>
-              <p className="text-xs text-text-secondary">Keep your profile up to date.</p>
-            </div>
-
+          <div className="sticky bottom-20 z-10 flex flex-col gap-3 rounded-xl border border-border bg-surface/95 p-3 shadow-lg backdrop-blur-md sm:bottom-4 sm:flex-row sm:items-center sm:justify-end sm:px-5">
             <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
               <button
                 type="button"
