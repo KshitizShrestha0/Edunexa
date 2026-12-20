@@ -125,7 +125,10 @@ function App() {
 
     try {
       setLoggingOut(true);
+      setMobileMoreOpen(false);
+
       await logout();
+
       navigate("/login", { replace: true });
     } catch (error) {
       console.error("Logout failed:", error);
@@ -293,7 +296,7 @@ function App() {
             </p>
           </div>
 
-          {/* Logout Button */}
+          {/* Desktop Logout */}
           <div className="mt-auto border-t border-border pt-4">
             <button
               type="button"
@@ -596,35 +599,57 @@ function App() {
             )}
           </div>
 
-          {/* More Menu */}
-          {mobileMoreOpen && mobileMoreNavigation.length > 0 && (
+          {/* Mobile More Menu */}
+          {mobileMoreOpen && (
             <div className="absolute bottom-full left-3 right-3 mb-2 rounded-2xl border border-border bg-surface p-3 shadow-xl">
-              <div className="grid grid-cols-4 gap-2">
-                {mobileMoreNavigation.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = isNavigationActive(item.path);
+              {mobileMoreNavigation.length > 0 && (
+                <div className="grid grid-cols-4 gap-2">
+                  {mobileMoreNavigation.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = isNavigationActive(item.path);
 
-                  return (
-                    <button
-                      key={item.path}
-                      type="button"
-                      onClick={() => {
-                        navigate(item.path);
-                        setMobileMoreOpen(false);
-                      }}
-                      className={`flex flex-col items-center gap-2 rounded-xl p-3 text-center transition-all duration-200 ${
-                        isActive
-                          ? "bg-primary-light text-primary"
-                          : "text-text-secondary hover:bg-page"
-                      }`}
-                    >
-                      <Icon size={21} />
-                      <span className="text-[10px] font-semibold">
-                        {item.name}
-                      </span>
-                    </button>
-                  );
-                })}
+                    return (
+                      <button
+                        key={item.path}
+                        type="button"
+                        onClick={() => {
+                          navigate(item.path);
+                          setMobileMoreOpen(false);
+                        }}
+                        className={`flex flex-col items-center gap-2 rounded-xl p-3 text-center transition-all duration-200 ${
+                          isActive
+                            ? "bg-primary-light text-primary"
+                            : "text-text-secondary hover:bg-page"
+                        }`}
+                      >
+                        <Icon size={21} />
+                        <span className="text-[10px] font-semibold">
+                          {item.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Mobile Logout */}
+              <div className="mt-3 border-t border-border pt-3">
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  disabled={loggingOut}
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-red-500 transition-all duration-200 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {loggingOut ? (
+                    <LoaderCircle size={19} className="animate-spin" />
+                  ) : (
+                    <LogOut size={19} />
+                  )}
+
+                  <span>
+                    {loggingOut ? "Logging out..." : "Logout"}
+                  </span>
+                </button>
               </div>
             </div>
           )}

@@ -13,9 +13,10 @@ import {
   logoutUser,
 } from "../services/authService";
 
+import api from "../lib/api";
+
 const AuthContext = createContext(null);
 
-// Handle different API response structures
 const extractUser = (response) => {
   return (
     response?.user ||
@@ -30,7 +31,6 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Check existing session
   useEffect(() => {
     let mounted = true;
 
@@ -46,7 +46,7 @@ export function AuthProvider({ children }) {
               : null
           );
         }
-      } catch {
+      } catch (error) {
         if (mounted) {
           setUser(null);
         }
@@ -64,7 +64,6 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // Login
   const login = async (credentials) => {
     const response = await loginUser(credentials);
     const loggedInUser = extractUser(response);
@@ -81,12 +80,10 @@ export function AuthProvider({ children }) {
     };
   };
 
-  // Register
   const register = async (userData) => {
     return await registerUser(userData);
   };
 
-  // Update user profile
   const updateUser = (updatedUser) => {
     setUser((currentUser) => {
       if (!currentUser) return updatedUser;
@@ -102,9 +99,19 @@ export function AuthProvider({ children }) {
   const logout = async () => {
     try {
       await logoutUser();
+    } catch (error) {
+      console.error("Server logout failed:", error);
     } finally {
+      // Clear local authentication immediately
       setUser(null);
-    };
+
+      // Clear any cached user-related state if needed
+      try {
+        await api.post("/auth/logout");
+      } catch {
+        // Local logout remains effective even if the request fails
+      }
+    }
   };
 
   return (
