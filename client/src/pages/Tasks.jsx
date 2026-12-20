@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   Plus,
   Search,
@@ -8,10 +7,11 @@ import {
   X,
   Check,
   CalendarDays,
-  ClipboardList,
   AlertCircle,
   RefreshCw,
   AlertTriangle,
+  SlidersHorizontal,
+  MoreVertical,
 } from "lucide-react";
 import api from "../lib/api";
 
@@ -19,21 +19,100 @@ const initialForm = {
   title: "",
   description: "",
   priority: "medium",
+  status: "pending",
   dueDate: "",
 };
+
+// Soft pastel themes inspired by the Kanban screenshot
+const cardThemes = [
+  {
+    bg: "bg-[#E8F1FF]",
+    border: "border-[#D4E4FF]",
+    title: "text-[#2563EB]",
+    dotActive: "bg-[#2563EB]",
+    dotInactive: "bg-[#C7DCFF]",
+    tagText: "text-[#3B82F6]",
+  },
+  {
+    bg: "bg-[#F3E8FF]",
+    border: "border-[#E5D0FF]",
+    title: "text-[#6D28D9]",
+    dotActive: "bg-[#6D28D9]",
+    dotInactive: "bg-[#DCC4FF]",
+    tagText: "text-[#7C3AED]",
+  },
+  {
+    bg: "bg-[#FFF0DB]",
+    border: "border-[#FFE1B8]",
+    title: "text-[#D97706]",
+    dotActive: "bg-[#D97706]",
+    dotInactive: "bg-[#FAD9AE]",
+    tagText: "text-[#D97706]",
+  },
+  {
+    bg: "bg-[#E0F7EC]",
+    border: "border-[#C2EED9]",
+    title: "text-[#059669]",
+    dotActive: "bg-[#059669]",
+    dotInactive: "bg-[#B7E8D0]",
+    tagText: "text-[#059669]",
+  },
+  {
+    bg: "bg-[#FFE8EC]",
+    border: "border-[#FFD1D9]",
+    title: "text-[#E11D48]",
+    dotActive: "bg-[#E11D48]",
+    dotInactive: "bg-[#FBCAD3]",
+    tagText: "text-[#E11D48]",
+  },
+  {
+    bg: "bg-[#E0F4FC]",
+    border: "border-[#C2E8F7]",
+    title: "text-[#0284C7]",
+    dotActive: "bg-[#0284C7]",
+    dotInactive: "bg-[#BCE3F3]",
+    tagText: "text-[#0284C7]",
+  },
+];
+
+const getThemeForTask = (task, index) => {
+  if (task.priority === "high") return cardThemes[4]; // Rose
+  if (task.priority === "low") return cardThemes[0]; // Soft Blue
+  if (task.status === "completed") return cardThemes[5]; // Cyan
+  if (task.status === "in-progress") return cardThemes[2]; // Amber
+  return cardThemes[index % cardThemes.length];
+};
+
+const getProgressForStatus = (status) => {
+  if (status === "completed") return 100;
+  if (status === "in-progress") return 60;
+  return 20;
+};
+
+const COLUMNS = [
+  { key: "pending", title: "Todo list" },
+  { key: "in-progress", title: "In Progress" },
+  { key: "completed", title: "Done" },
+];
 
 function Tasks() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState("all");
+  const [priorityFilter, setPriorityFilter] = useState("all");
+  const [filterOpen, setFilterOpen] = useState(false);
+
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
+
   const [deleteTask, setDeleteTask] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState(null);
+
+  const filterRef = useRef(null);
 
   const loadTasks = async () => {
     try {
@@ -52,18 +131,33 @@ function Tasks() {
     loadTasks();
   }, []);
 
-  const openCreateModal = () => {
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (filterRef.current && !filterRef.current.contains(e.target)) {
+        setFilterOpen(false);
+      }
+      if (!e.target.closest("[data-card-menu]")) {
+        setOpenMenuId(null);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const openCreateModal = (defaultStatus = "pending") => {
     setEditingTask(null);
-    setForm(initialForm);
+    setForm({ ...initialForm, status: defaultStatus });
     setModalOpen(true);
   };
 
   const openEditModal = (task) => {
+    setOpenMenuId(null);
     setEditingTask(task);
     setForm({
       title: task.title || "",
       description: task.description || "",
       priority: task.priority || "medium",
+      status: task.status || "pending",
       dueDate: task.dueDate
         ? new Date(task.dueDate).toISOString().slice(0, 10)
         : "",
@@ -77,7 +171,6 @@ function Tasks() {
 
     try {
       setSaving(true);
-
       const payload = {
         ...form,
         title: form.title.trim(),
@@ -126,34 +219,15 @@ function Tasks() {
   };
 
   const filteredTasks = tasks.filter((task) => {
-    const matchesSearch = (task.title || "")
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    const q = search.toLowerCase();
+    const matchesSearch =
+      (task.title || "").toLowerCase().includes(q) ||
+      (task.description || "").toLowerCase().includes(q);
+    const matchesPriority =
+      priorityFilter === "all" || task.priority === priorityFilter;
 
-    const matchesFilter =
-      filter === "all" || task.status === filter;
-
-    return matchesSearch && matchesFilter;
+    return matchesSearch && matchesPriority;
   });
-
-  const counts = {
-    all: tasks.length,
-    pending: tasks.filter((t) => t.status === "pending").length,
-    "in-progress": tasks.filter((t) => t.status === "in-progress").length,
-    completed: tasks.filter((t) => t.status === "completed").length,
-  };
-
-  const priorityStyle = {
-    low: "bg-info-light text-info",
-    medium: "bg-warning-light text-warning",
-    high: "bg-danger-light text-danger",
-  };
-
-  const statusStyle = {
-    pending: "bg-page text-text-secondary",
-    "in-progress": "bg-info-light text-info",
-    completed: "bg-success-light text-success",
-  };
 
   const formatDate = (date) =>
     date
@@ -164,303 +238,328 @@ function Tasks() {
         })
       : "No due date";
 
+  const today = new Date();
+  const currentMonth = today.toLocaleDateString("en-US", { month: "long" });
+  const formattedToday = today.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
   const inputClass =
-    "w-full min-w-0 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10";
+    "w-full min-w-0 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10";
 
   return (
-    <div className="w-full min-w-0 space-y-6 pb-10">
-      {/* Header */}
-      <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div className="min-h-full w-full min-w-0 space-y-6 pb-10">
+      {/* Top Board Header (matches screenshot toolbar) */}
+      <div className="flex flex-col gap-4 rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+        {/* Date */}
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-text-primary sm:text-3xl">
-            My Tasks
+          <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
+            {currentMonth}
           </h1>
-          <p className="mt-2 text-sm text-text-secondary">
-            Organize your study tasks and track your progress.
+          <p className="mt-0.5 text-xs text-gray-500">
+            Today is {formattedToday}
           </p>
         </div>
 
-        <button
-          onClick={openCreateModal}
-          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover sm:w-auto"
-        >
-          <Plus size={18} />
-          Add New Task
-        </button>
-      </div>
+        {/* Center Board Title */}
+        <div className="flex items-center gap-2 text-base font-medium text-gray-700 lg:text-lg">
+          <span className="font-bold text-gray-900">Board</span>
+          <span className="text-gray-300">—</span>
+          <span className="text-sm text-gray-500 sm:text-base">
+            Daily Tasks ({tasks.length})
+          </span>
+        </div>
 
-      {/* Statistics */}
-      <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        {[
-          {
-            label: "All Tasks",
-            value: counts.all,
-            icon: ClipboardList,
-            color: "text-primary",
-            bg: "bg-primary-light",
-          },
-          {
-            label: "Pending",
-            value: counts.pending,
-            icon: CalendarDays,
-            color: "text-warning",
-            bg: "bg-warning-light",
-          },
-          {
-            label: "In Progress",
-            value: counts["in-progress"],
-            icon: RefreshCw,
-            color: "text-info",
-            bg: "bg-info-light",
-          },
-          {
-            label: "Completed",
-            value: counts.completed,
-            icon: Check,
-            color: "text-success",
-            bg: "bg-success-light",
-          },
-        ].map((item) => {
-          const Icon = item.icon;
-
-          return (
-            <div
-              key={item.label}
-              className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-text-secondary sm:text-sm">
-                  {item.label}
-                </p>
-                <div className={`rounded-xl p-2 ${item.bg} ${item.color}`}>
-                  <Icon size={18} />
-                </div>
-              </div>
-              <p className="mt-3 text-2xl font-bold text-text-primary sm:text-3xl">
-                {item.value}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Search and Filters */}
-      <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
-        <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <div className="relative w-full min-w-0 xl:max-w-sm">
+        {/* Right Controls: Search, Filters, Create Task */}
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <div className="relative flex-1 sm:w-48 sm:flex-none">
             <Search
-              size={18}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search tasks..."
-              className="w-full rounded-xl border border-border bg-surface py-3 pl-10 pr-4 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10"
+              placeholder="Find something..."
+              className="w-full rounded-xl border border-gray-200 bg-gray-50/80 py-2.5 pl-9 pr-3 text-xs text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-400 focus:bg-white sm:text-sm"
             />
           </div>
 
-          <div className="flex w-full flex-wrap gap-2 xl:w-auto">
-            {["all", "pending", "in-progress", "completed"].map((item) => (
-              <button
-                key={item}
-                onClick={() => setFilter(item)}
-                className={`flex-1 rounded-lg px-3 py-2.5 text-xs font-semibold capitalize transition sm:flex-none ${
-                  filter === item
-                    ? "bg-primary text-white"
-                    : "bg-page text-text-secondary hover:bg-primary-light hover:text-primary"
-                }`}
-              >
-                {item === "in-progress"
-                  ? "In Progress"
-                  : item === "all"
-                  ? "All"
-                  : item}
-              </button>
-            ))}
+          <div className="relative" ref={filterRef}>
+            <button
+              onClick={() => setFilterOpen((prev) => !prev)}
+              className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition sm:text-sm ${
+                priorityFilter !== "all"
+                  ? "border-gray-900 bg-gray-100 text-gray-900"
+                  : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
+              }`}
+            >
+              <SlidersHorizontal size={15} />
+              Filters
+            </button>
+
+            {filterOpen && (
+              <div className="absolute right-0 z-30 mt-2 w-44 rounded-xl border border-gray-200 bg-white p-1.5 shadow-lg">
+                <p className="px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+                  Priority
+                </p>
+                {["all", "high", "medium", "low"].map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => {
+                      setPriorityFilter(p);
+                      setFilterOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium capitalize transition ${
+                      priorityFilter === p
+                        ? "bg-gray-900 text-white"
+                        : "text-gray-700 hover:bg-gray-100"
+                    }`}
+                  >
+                    {p === "all" ? "All Priorities" : p}
+                    {priorityFilter === p && <Check size={13} />}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+
+          <button
+            onClick={loadTasks}
+            title="Refresh tasks"
+            aria-label="Refresh tasks"
+            className="rounded-xl border border-gray-200 bg-white p-2.5 text-gray-600 transition hover:bg-gray-50 hover:text-gray-900"
+          >
+            <RefreshCw size={16} />
+          </button>
+
+          <button
+            onClick={() => openCreateModal("pending")}
+            className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-black sm:text-sm"
+          >
+            <Plus size={16} />
+            Create task
+          </button>
         </div>
       </div>
 
-      {/* Task List */}
-      <section className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="font-bold text-text-primary">Your Tasks</h2>
-            <p className="mt-1 text-xs text-text-secondary">
-              {filteredTasks.length} tasks found
-            </p>
-          </div>
+      {/* Loading / Error States */}
+      {loading ? (
+        <div className="flex justify-center py-20">
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-gray-200 border-t-gray-900" />
+        </div>
+      ) : error ? (
+        <div className="rounded-2xl border border-gray-200 bg-white py-14 text-center shadow-sm">
+          <AlertCircle className="mx-auto text-red-500" size={32} />
+          <p className="mt-3 text-sm text-red-600">{error}</p>
           <button
             onClick={loadTasks}
-            className="shrink-0 rounded-lg p-2 text-text-secondary transition hover:bg-page hover:text-primary"
-            title="Refresh tasks"
-            aria-label="Refresh tasks"
+            className="mt-3 text-sm font-semibold text-gray-900 underline"
           >
-            <RefreshCw size={17} />
+            Try again
           </button>
         </div>
+      ) : (
+        /* Kanban Columns */
+        <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {COLUMNS.map((col) => {
+            const colTasks = filteredTasks.filter(
+              (t) => (t.status || "pending") === col.key
+            );
 
-        {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="h-9 w-9 animate-spin rounded-full border-4 border-border border-t-primary" />
-          </div>
-        ) : error ? (
-          <div className="py-10 text-center">
-            <AlertCircle className="mx-auto text-danger" size={32} />
-            <p className="mt-3 break-words text-sm text-danger">{error}</p>
-            <button
-              onClick={loadTasks}
-              className="mt-3 text-sm font-semibold text-primary hover:underline"
-            >
-              Try again
-            </button>
-          </div>
-        ) : filteredTasks.length === 0 ? (
-          <div className="py-12 text-center sm:py-14">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-light text-primary">
-              <ClipboardList size={27} />
-            </div>
-            <h3 className="mt-4 font-semibold text-text-primary">
-              {search || filter !== "all"
-                ? "No matching tasks"
-                : "No tasks yet"}
-            </h3>
-            <p className="mt-2 text-sm text-text-secondary">
-              Create your first task to get started.
-            </p>
-            {!search && filter === "all" && (
-              <button
-                onClick={openCreateModal}
-                className="mt-5 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover"
+            return (
+              <section
+                key={col.key}
+                className="flex min-w-0 flex-col gap-3 rounded-2xl border border-gray-200/80 bg-[#F9FAFB] p-3.5 sm:p-4"
               >
-                Create Task
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filteredTasks.map((task) => (
-              <div
-                key={task._id}
-                className="flex min-w-0 flex-col gap-4 rounded-xl border border-border p-3 transition hover:border-primary/30 sm:p-4 lg:flex-row lg:items-center lg:justify-between"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <button
-                    onClick={() =>
-                      updateStatus(
-                        task,
-                        task.status === "completed"
-                          ? "pending"
-                          : "completed"
-                      )
-                    }
-                    title="Toggle completed"
-                    aria-label="Toggle completed"
-                    className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition ${
-                      task.status === "completed"
-                        ? "border-success bg-success text-white"
-                        : "border-border text-transparent hover:border-primary"
-                    }`}
-                  >
-                    <Check size={13} />
-                  </button>
-
-                  <div className="min-w-0 flex-1">
-                    <h3
-                      className={`break-words text-sm font-semibold ${
-                        task.status === "completed"
-                          ? "text-text-secondary line-through"
-                          : "text-text-primary"
-                      }`}
-                    >
-                      {task.title}
-                    </h3>
-
-                    {task.description && (
-                      <p className="mt-1 line-clamp-2 break-words text-xs text-text-secondary">
-                        {task.description}
-                      </p>
-                    )}
-
-                    <div className="mt-3 flex min-w-0 flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          priorityStyle[task.priority] || priorityStyle.medium
-                        }`}
-                      >
-                        {task.priority || "medium"} priority
-                      </span>
-
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          statusStyle[task.status] || statusStyle.pending
-                        }`}
-                      >
-                        {task.status || "pending"}
-                      </span>
-
-                      <span className="flex items-center gap-1 text-xs text-text-secondary">
-                        <CalendarDays size={13} />
-                        {formatDate(task.dueDate)}
-                      </span>
-                    </div>
+                {/* Column Header */}
+                <div className="flex items-center justify-between px-1 pb-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-gray-700">▸</span>
+                    <h2 className="text-sm font-bold text-gray-900 sm:text-base">
+                      {col.title}
+                    </h2>
+                    <span className="rounded-full bg-gray-200/80 px-2 py-0.5 text-[11px] font-semibold text-gray-600">
+                      {colTasks.length}
+                    </span>
                   </div>
-                </div>
-
-                <div className="flex w-full shrink-0 items-center justify-end gap-2 border-t border-border pt-3 sm:pt-0 lg:w-auto lg:border-0">
-                  <select
-                    value={task.status || "pending"}
-                    onChange={(e) => updateStatus(task, e.target.value)}
-                    aria-label={`Change status for ${task.title}`}
-                    className="min-w-0 max-w-36 rounded-lg border border-border bg-surface px-2 py-2 text-xs text-text-primary outline-none focus:border-primary"
-                  >
-                    <option value="pending">Pending</option>
-                    <option value="in-progress">In Progress</option>
-                    <option value="completed">Completed</option>
-                  </select>
 
                   <button
-                    onClick={() => openEditModal(task)}
-                    className="rounded-lg p-2 text-text-secondary transition hover:bg-info-light hover:text-info"
-                    title="Edit task"
-                    aria-label="Edit task"
+                    onClick={() => openCreateModal(col.key)}
+                    title={`Add task to ${col.title}`}
+                    aria-label={`Add task to ${col.title}`}
+                    className="rounded-lg p-1 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-900"
                   >
-                    <Pencil size={16} />
-                  </button>
-
-                  <button
-                    onClick={() => setDeleteTask(task)}
-                    className="rounded-lg p-2 text-text-secondary transition hover:bg-danger-light hover:text-danger"
-                    title="Delete task"
-                    aria-label="Delete task"
-                  >
-                    <Trash2 size={16} />
+                    <Plus size={18} />
                   </button>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+
+                {/* Cards */}
+                {colTasks.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-gray-300 bg-white/60 px-4 py-8 text-center">
+                    <p className="text-xs font-medium text-gray-400">
+                      No tasks here
+                    </p>
+                    <button
+                      onClick={() => openCreateModal(col.key)}
+                      className="mt-2 text-xs font-semibold text-gray-700 hover:underline"
+                    >
+                      + Add a task
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {colTasks.map((task, idx) => {
+                      const theme = getThemeForTask(task, idx);
+                      const progress = getProgressForStatus(task.status);
+                      const filledDots = Math.round(progress / 10);
+
+                      return (
+                        <article
+                          key={task._id}
+                          className={`relative rounded-2xl border p-4 transition hover:shadow-md ${theme.bg} ${theme.border}`}
+                        >
+                          {/* Top Row: Tags & Action Menu */}
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium capitalize shadow-xs ${theme.tagText}`}
+                              >
+                                #{task.priority || "medium"}
+                              </span>
+                              <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-gray-600 shadow-xs">
+                                #{task.status === "in-progress"
+                                  ? "progress"
+                                  : task.status || "pending"}
+                              </span>
+                            </div>
+
+                            <div className="relative" data-card-menu>
+                              <button
+                                onClick={() =>
+                                  setOpenMenuId(
+                                    openMenuId === task._id ? null : task._id
+                                  )
+                                }
+                                aria-label="Task options"
+                                className="rounded-lg p-1 text-gray-500 transition hover:bg-white/70 hover:text-gray-900"
+                              >
+                                <MoreVertical size={16} />
+                              </button>
+
+                              {openMenuId === task._id && (
+                                <div className="absolute right-0 z-20 mt-1 w-32 rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
+                                  <button
+                                    onClick={() => openEditModal(task)}
+                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100"
+                                  >
+                                    <Pencil size={13} />
+                                    Edit
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setOpenMenuId(null);
+                                      setDeleteTask(task);
+                                    }}
+                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+                                  >
+                                    <Trash2 size={13} />
+                                    Delete
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Title */}
+                          <h3
+                            className={`mt-3 break-words text-sm font-bold leading-snug sm:text-[15px] ${
+                              theme.title
+                            } ${
+                              task.status === "completed" ? "line-through opacity-75" : ""
+                            }`}
+                          >
+                            {task.title}
+                          </h3>
+
+                          {/* Description / Note */}
+                          {task.description && (
+                            <p className="mt-1.5 line-clamp-2 break-words text-xs leading-relaxed text-gray-600/90">
+                              <span className="font-semibold">Note:</span>{" "}
+                              {task.description}
+                            </p>
+                          )}
+
+                          {/* Dotted Progress Bar */}
+                          <div className="mt-4">
+                            <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-gray-500">
+                              <span>Progress</span>
+                              <span className={theme.title}>{progress}%</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              {Array.from({ length: 10 }).map((_, dotIdx) => (
+                                <span
+                                  key={dotIdx}
+                                  className={`h-2.5 flex-1 rounded-full transition-colors ${
+                                    dotIdx < filledDots
+                                      ? theme.dotActive
+                                      : theme.dotInactive
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Footer: Due Date & Quick Status Select */}
+                          <div className="mt-4 flex items-center justify-between gap-2 pt-1">
+                            <span className="flex items-center gap-1.5 text-[11px] font-medium text-gray-600">
+                              <CalendarDays size={13} />
+                              {formatDate(task.dueDate)}
+                            </span>
+
+                            <select
+                              value={task.status || "pending"}
+                              onChange={(e) =>
+                                updateStatus(task, e.target.value)
+                              }
+                              aria-label={`Change status for ${task.title}`}
+                              className="rounded-lg border border-black/5 bg-white/80 px-2 py-1 text-[11px] font-semibold text-gray-700 outline-none backdrop-blur-sm transition hover:bg-white focus:border-gray-400"
+                            >
+                              <option value="pending">Todo</option>
+                              <option value="in-progress">In Progress</option>
+                              <option value="completed">Done</option>
+                            </select>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
 
       {/* Create / Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 sm:p-4">
-          <div className="my-auto max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-xl sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-3 backdrop-blur-xs sm:p-4">
+          <div className="my-auto max-h-[94dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 shadow-xl sm:p-6">
             <div className="mb-5 flex items-start justify-between gap-3 sm:mb-6">
-              <div className="min-w-0">
-                <h2 className="text-xl font-bold text-text-primary">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">
                   {editingTask ? "Edit Task" : "Create New Task"}
                 </h2>
-                <p className="mt-1 text-sm text-text-secondary">
+                <p className="mt-1 text-sm text-gray-500">
                   Add details for your study task.
                 </p>
               </div>
-
               <button
                 onClick={() => setModalOpen(false)}
-                className="shrink-0 rounded-lg p-2 text-text-secondary transition hover:bg-page"
+                className="shrink-0 rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
                 aria-label="Close modal"
               >
                 <X size={20} />
@@ -469,23 +568,21 @@ function Tasks() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-text-primary">
+                <label className="mb-1.5 block text-sm font-medium text-gray-900">
                   Task Title *
                 </label>
                 <input
                   required
                   maxLength={120}
                   value={form.title}
-                  onChange={(e) =>
-                    setForm({ ...form, title: e.target.value })
-                  }
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder="e.g. Complete Mathematics Chapter 5"
                   className={inputClass}
                 />
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-text-primary">
+                <label className="mb-1.5 block text-sm font-medium text-gray-900">
                   Description
                 </label>
                 <textarea
@@ -500,9 +597,26 @@ function Tasks() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="min-w-0">
-                  <label className="mb-2 block text-sm font-medium text-text-primary">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-900">
+                    Status
+                  </label>
+                  <select
+                    value={form.status}
+                    onChange={(e) =>
+                      setForm({ ...form, status: e.target.value })
+                    }
+                    className={inputClass}
+                  >
+                    <option value="pending">Todo list</option>
+                    <option value="in-progress">In Progress</option>
+                    <option value="completed">Done</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-900">
                     Priority
                   </label>
                   <select
@@ -518,8 +632,8 @@ function Tasks() {
                   </select>
                 </div>
 
-                <div className="min-w-0">
-                  <label className="mb-2 block text-sm font-medium text-text-primary">
+                <div>
+                  <label className="mb-1.5 block text-sm font-medium text-gray-900">
                     Due Date
                   </label>
                   <input
@@ -537,7 +651,7 @@ function Tasks() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-border px-5 py-3 text-sm font-semibold text-text-secondary transition hover:bg-page"
+                  className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50"
                 >
                   Cancel
                 </button>
@@ -545,7 +659,7 @@ function Tasks() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:opacity-60"
+                  className="rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-black disabled:opacity-60"
                 >
                   {saving
                     ? "Saving..."
@@ -569,18 +683,18 @@ function Tasks() {
             }
           }}
         >
-          <div className="my-auto w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-2xl sm:p-6">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-danger-light text-danger">
+          <div className="my-auto w-full max-w-md rounded-2xl border border-gray-200 bg-white p-5 shadow-2xl sm:p-6">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
               <AlertTriangle size={27} />
             </div>
 
             <div className="mt-5 text-center">
-              <h2 className="text-xl font-bold text-text-primary">
+              <h2 className="text-xl font-bold text-gray-900">
                 Delete this task?
               </h2>
-              <p className="mt-2 break-words text-sm leading-6 text-text-secondary">
+              <p className="mt-2 break-words text-sm leading-6 text-gray-500">
                 Are you sure you want to delete{" "}
-                <span className="font-semibold text-text-primary">
+                <span className="font-semibold text-gray-900">
                   "{deleteTask.title}"
                 </span>
                 ? This action cannot be undone.
@@ -591,7 +705,7 @@ function Tasks() {
               <button
                 disabled={deleting}
                 onClick={() => setDeleteTask(null)}
-                className="flex-1 rounded-xl border border-border px-4 py-3 text-sm font-semibold text-text-secondary transition hover:bg-page disabled:opacity-50"
+                className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -599,7 +713,7 @@ function Tasks() {
               <button
                 disabled={deleting}
                 onClick={handleDelete}
-                className="flex-1 rounded-xl bg-danger px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex-1 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {deleting ? "Deleting..." : "Yes, Delete"}
               </button>
