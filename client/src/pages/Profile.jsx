@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -30,6 +29,18 @@ const PROFILE_TABS = [
   { id: "portfolio", label: "Portfolio" },
   { id: "contact", label: "Contact" },
 ];
+
+const getRoleLabel = (role) => {
+  const normalizedRole = String(role || "student").toLowerCase();
+
+  const roles = {
+    student: "Student",
+    teacher: "Teacher",
+    admin: "Admin",
+  };
+
+  return roles[normalizedRole] || "Student";
+};
 
 const getSafeUrl = (url) => {
   if (!url?.trim()) return "";
@@ -415,7 +426,7 @@ function EntrySection({ title, description, items = [], fields, onChange, icon: 
 }
 
 function Profile() {
-  const { updateUser } = useAuth();
+  const { user: authUser, updateUser } = useAuth();
   const fileInputRef = useRef(null);
 
   const [profile, setProfile] = useState(initialProfile);
@@ -432,6 +443,10 @@ function Profile() {
   const [tasks, setTasks] = useState([]);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [now, setNow] = useState(new Date());
+
+  // Get role from AuthContext, with profile fallback.
+  const roleLabel = getRoleLabel(authUser?.role || profile?.role);
+  const portfolioTitle = `${roleLabel} Portfolio`;
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -691,14 +706,14 @@ function Profile() {
           </h1>
           <p className="mt-1 text-sm text-text-secondary">
             {isEditing
-              ? "Update your personal information and portfolio."
-              : "Your personal profile and student portfolio."}
+              ? `Update your personal information and ${roleLabel.toLowerCase()} portfolio.`
+              : `Your personal profile and ${roleLabel.toLowerCase()} portfolio.`}
           </p>
         </div>
 
         <div className="flex w-fit items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-text-secondary">
           <Sparkles size={15} className="text-primary" />
-          Student Portfolio
+          {portfolioTitle}
         </div>
       </div>
 
@@ -739,7 +754,7 @@ function Profile() {
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-sm text-text-secondary">Student</p>
+                <p className="mt-1 text-sm text-text-secondary">{roleLabel}</p>
                 {profile.email && (
                   <p className="mt-1 break-all text-xs text-text-secondary">{profile.email}</p>
                 )}
@@ -961,6 +976,7 @@ function Profile() {
                     {profile.name || "Your Name"}
                   </h2>
                   <p className="mt-1 break-all text-sm text-text-secondary">{profile.email}</p>
+                  <p className="mt-1 text-xs font-medium text-primary">{portfolioTitle}</p>
                   <p className="mt-1 flex items-center gap-1.5 text-xs text-text-secondary">
                     <Clock size={13} /> {localTime} local time
                   </p>
@@ -1181,7 +1197,7 @@ function Profile() {
                 <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-primary">
                   <Sparkles size={19} />
                 </div>
-                <h3 className="text-sm font-bold text-text-primary">Your Portfolio</h3>
+                <h3 className="text-sm font-bold text-text-primary">Your {roleLabel} Portfolio</h3>
                 <p className="mt-1 text-xs leading-5 text-text-secondary">
                   Keep your profile updated to showcase your skills and work.
                 </p>

@@ -13,8 +13,6 @@ import {
   logoutUser,
 } from "../services/authService";
 
-import api from "../lib/api";
-
 const AuthContext = createContext(null);
 
 const extractUser = (response) => {
@@ -30,7 +28,9 @@ const extractUser = (response) => {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
+  // Check existing login session
   useEffect(() => {
     let mounted = true;
 
@@ -47,6 +47,8 @@ export function AuthProvider({ children }) {
           );
         }
       } catch (error) {
+        console.error("Auth check failed:", error);
+
         if (mounted) {
           setUser(null);
         }
@@ -64,12 +66,15 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // Login
   const login = async (credentials) => {
     const response = await loginUser(credentials);
     const loggedInUser = extractUser(response);
 
     if (!loggedInUser?.role) {
-      throw new Error("User information missing from login response.");
+      throw new Error(
+        "User information missing from login response."
+      );
     }
 
     setUser(loggedInUser);
@@ -80,10 +85,12 @@ export function AuthProvider({ children }) {
     };
   };
 
+  // Register
   const register = async (userData) => {
     return await registerUser(userData);
   };
 
+  // Update user
   const updateUser = (updatedUser) => {
     setUser((currentUser) => {
       if (!currentUser) return updatedUser;
@@ -97,20 +104,24 @@ export function AuthProvider({ children }) {
 
   // Logout
   const logout = async () => {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+
     try {
       await logoutUser();
+      console.log("Logout successful");
     } catch (error) {
-      console.error("Server logout failed:", error);
-    } finally {
-      // Clear local authentication immediately
-      setUser(null);
+      console.error(
+        "Logout API failed:",
+        error.response?.status,
+        error.response?.data || error.message
+      );
 
-      // Clear any cached user-related state if needed
-      try {
-        await api.post("/auth/logout");
-      } catch {
-        // Local logout remains effective even if the request fails
-      }
+      throw error;
+    } finally {
+      setUser(null);
+      setLoggingOut(false);
     }
   };
 
@@ -119,6 +130,7 @@ export function AuthProvider({ children }) {
       value={{
         user,
         loading,
+        loggingOut,
         login,
         register,
         logout,
@@ -134,7 +146,9 @@ export function useAuth() {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
+    throw new Error(
+      "useAuth must be used inside AuthProvider"
+    );
   }
 
   return context;

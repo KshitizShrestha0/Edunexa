@@ -47,6 +47,9 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Notifications from "./pages/Notifications";
 import AdminDashboard from "./pages/AdminDashboard";
 import TeacherDashboard from "./pages/TeacherDashboard";
+import TeacherAssignments from "./pages/TeacherAssignments";
+import TeacherSubmissions from "./pages/TeacherSubmissions";
+
 import api from "./lib/api";
 import { useAuth } from "./context/AuthContext";
 
@@ -72,7 +75,11 @@ const adminNavigation = [
   { name: "Students", path: "/admin#students", icon: GraduationCap },
   { name: "Teachers", path: "/admin#teachers", icon: Users },
   { name: "Approvals", path: "/admin#approvals", icon: UserCheck },
-  { name: "User Management", path: "/admin#user-management", icon: ShieldCheck },
+  {
+    name: "User Management",
+    path: "/admin#user-management",
+    icon: ShieldCheck,
+  },
 ];
 
 function App() {
@@ -80,11 +87,7 @@ function App() {
   const { pathname, hash } = location;
   const navigate = useNavigate();
 
-  const {
-    user,
-    loading: authLoading,
-    logout,
-  } = useAuth();
+  const { user, loading: authLoading, logout } = useAuth();
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [profilePhoto, setProfilePhoto] = useState("");
@@ -101,11 +104,7 @@ function App() {
         : studentNavigation;
 
   const homePath =
-    role === "admin"
-      ? "/admin"
-      : role === "teacher"
-        ? "/teacher"
-        : "/";
+    role === "admin" ? "/admin" : role === "teacher" ? "/teacher" : "/";
 
   const mobilePrimaryNavigation = navigation.slice(0, 4);
   const mobileMoreNavigation = navigation.slice(4);
@@ -123,16 +122,16 @@ function App() {
   const handleLogout = async () => {
     if (loggingOut) return;
 
+    setLoggingOut(true);
+    setMobileMoreOpen(false);
+
     try {
-      setLoggingOut(true);
-      setMobileMoreOpen(false);
-
       await logout();
-
-      navigate("/login", { replace: true });
     } catch (error) {
       console.error("Logout failed:", error);
+    } finally {
       setLoggingOut(false);
+      navigate("/login", { replace: true });
     }
   };
 
@@ -198,11 +197,8 @@ function App() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen overflow-x-hidden bg-page text-text-primary">
-
         {/* Desktop Sidebar */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden h-screen w-64 flex-col overflow-y-auto border-r border-border bg-surface px-5 py-6 lg:flex">
-
-          {/* Logo */}
           <div className="mb-10 flex items-center gap-3 px-2">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-xl font-bold text-white">
               E
@@ -213,7 +209,6 @@ function App() {
             </span>
           </div>
 
-          {/* Navigation Label */}
           <p className="mb-4 px-3 text-xs font-bold uppercase tracking-widest text-text-secondary">
             {role === "admin"
               ? "Administration"
@@ -222,7 +217,6 @@ function App() {
                 : "Workspace"}
           </p>
 
-          {/* Navigation */}
           <nav className="flex-1 space-y-1">
             {navigation.map((item) => {
               const Icon = item.icon;
@@ -242,7 +236,6 @@ function App() {
                   }
                 >
                   <Icon size={19} />
-
                   <span className="flex-1">{item.name}</span>
 
                   {item.name === "Student Assistant" && (
@@ -256,7 +249,6 @@ function App() {
             })}
           </nav>
 
-          {/* Profile */}
           {role !== "admin" && (
             <NavLink
               to="/profile"
@@ -273,7 +265,6 @@ function App() {
             </NavLink>
           )}
 
-          {/* Learning Card */}
           <div className="mt-5 rounded-2xl bg-brand-gradient p-4 text-white shadow-sm">
             <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-xl bg-white/15">
               <GraduationCap size={20} />
@@ -310,20 +301,14 @@ function App() {
                 <LogOut size={19} />
               )}
 
-              <span>
-                {loggingOut ? "Logging out..." : "Logout"}
-              </span>
+              <span>{loggingOut ? "Logging out..." : "Logout"}</span>
             </button>
           </div>
         </aside>
 
         {/* Main Content */}
         <main className="min-h-screen min-w-0 lg:pl-64">
-
-          {/* Fixed Header */}
           <header className="fixed top-0 right-0 left-0 z-40 flex h-[68px] items-center justify-between border-b border-border/40 bg-white/85 px-4 shadow-sm backdrop-blur-lg sm:h-20 sm:px-6 lg:left-64 lg:px-8 xl:px-10">
-
-            {/* Branding */}
             <div className="min-w-0">
               <p className="text-xs font-semibold capitalize text-text-secondary sm:text-sm">
                 {role || "Workspace"}
@@ -335,8 +320,6 @@ function App() {
             </div>
 
             <div className="flex shrink-0 items-center gap-3 sm:gap-5">
-
-              {/* Notifications */}
               {role !== "admin" && (
                 <>
                   <button
@@ -354,7 +337,6 @@ function App() {
                     )}
                   </button>
 
-                  {/* Profile Avatar */}
                   <button
                     type="button"
                     onClick={() => navigate("/profile")}
@@ -376,9 +358,7 @@ function App() {
             </div>
           </header>
 
-          {/* Page Content */}
           <div className="mx-auto min-h-screen w-full max-w-7xl min-w-0 px-4 pb-28 pt-[88px] sm:px-6 sm:pb-8 sm:pt-28 lg:px-8 xl:px-10">
-
             <Routes>
               <Route
                 path="/"
@@ -465,6 +445,7 @@ function App() {
                 }
               />
 
+              {/* Teacher Routes */}
               <Route
                 path="/teacher"
                 element={
@@ -478,7 +459,7 @@ function App() {
                 path="/teacher/assignments"
                 element={
                   <ProtectedRoute allowedRoles={["teacher"]}>
-                    <TeacherDashboard />
+                    <TeacherAssignments />
                   </ProtectedRoute>
                 }
               />
@@ -487,11 +468,12 @@ function App() {
                 path="/teacher/submissions"
                 element={
                   <ProtectedRoute allowedRoles={["teacher"]}>
-                    <TeacherDashboard />
+                    <TeacherSubmissions />
                   </ProtectedRoute>
                 }
               />
 
+              {/* Admin Route */}
               <Route
                 path="/admin"
                 element={
@@ -524,13 +506,11 @@ function App() {
                 element={<Navigate to={homePath} replace />}
               />
             </Routes>
-
           </div>
         </main>
 
         {/* Mobile Bottom Navigation */}
         <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-border bg-surface/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] backdrop-blur-lg lg:hidden">
-
           <div className="mx-auto flex max-w-lg items-center justify-around">
             {mobilePrimaryNavigation.map((item) => {
               const Icon = item.icon;
@@ -549,7 +529,6 @@ function App() {
                   }`}
                 >
                   <Icon size={21} strokeWidth={isActive ? 2.5 : 2} />
-
                   <span className="max-w-full truncate text-[10px] font-semibold">
                     {item.name === "Overview" ? "Home" : item.name}
                   </span>
@@ -564,7 +543,7 @@ function App() {
                 className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1.5 transition-all duration-200 ${
                   mobileMoreOpen ||
                   mobileMoreNavigation.some((item) =>
-                    isNavigationActive(item.path)
+                    isNavigationActive(item.path),
                   )
                     ? "text-primary"
                     : "text-text-secondary"
@@ -575,7 +554,6 @@ function App() {
                 ) : (
                   <MoreHorizontal size={21} />
                 )}
-
                 <span className="text-[10px] font-semibold">More</span>
               </button>
             )}
@@ -599,7 +577,6 @@ function App() {
             )}
           </div>
 
-          {/* Mobile More Menu */}
           {mobileMoreOpen && (
             <div className="absolute bottom-full left-3 right-3 mb-2 rounded-2xl border border-border bg-surface p-3 shadow-xl">
               {mobileMoreNavigation.length > 0 && (
@@ -632,7 +609,6 @@ function App() {
                 </div>
               )}
 
-              {/* Mobile Logout */}
               <div className="mt-3 border-t border-border pt-3">
                 <button
                   type="button"
@@ -646,9 +622,7 @@ function App() {
                     <LogOut size={19} />
                   )}
 
-                  <span>
-                    {loggingOut ? "Logging out..." : "Logout"}
-                  </span>
+                  <span>{loggingOut ? "Logging out..." : "Logout"}</span>
                 </button>
               </div>
             </div>
