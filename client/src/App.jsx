@@ -18,6 +18,8 @@ import {
   MoreHorizontal,
   X,
   Sparkles,
+  LogOut,
+  LoaderCircle,
 } from "lucide-react";
 
 import {
@@ -77,11 +79,17 @@ function App() {
   const location = useLocation();
   const { pathname, hash } = location;
   const navigate = useNavigate();
-  const { user, loading: authLoading } = useAuth();
+
+  const {
+    user,
+    loading: authLoading,
+    logout,
+  } = useAuth();
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [profilePhoto, setProfilePhoto] = useState("");
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const role = user?.role;
 
@@ -110,6 +118,19 @@ function App() {
     }
 
     return pathname === itemPath;
+  };
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+
+    try {
+      setLoggingOut(true);
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("Logout failed:", error);
+      setLoggingOut(false);
+    }
   };
 
   useEffect(() => {
@@ -271,13 +292,34 @@ function App() {
                   : "Stay consistent and reach your academic goals."}
             </p>
           </div>
+
+          {/* Logout Button */}
+          <div className="mt-auto border-t border-border pt-4">
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold text-red-500 transition-all duration-200 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loggingOut ? (
+                <LoaderCircle size={19} className="animate-spin" />
+              ) : (
+                <LogOut size={19} />
+              )}
+
+              <span>
+                {loggingOut ? "Logging out..." : "Logout"}
+              </span>
+            </button>
+          </div>
         </aside>
 
         {/* Main Content */}
         <main className="min-h-screen min-w-0 lg:pl-64">
 
-          {/* Fixed Transparent Header */}
-<header className="fixed top-0 right-0 left-0 z-40 flex h-[68px] items-center justify-between border-b border-border/40 bg-white/85 px-4 shadow-sm backdrop-blur-lg sm:h-20 sm:px-6 lg:left-64 lg:px-8 xl:px-10">
+          {/* Fixed Header */}
+          <header className="fixed top-0 right-0 left-0 z-40 flex h-[68px] items-center justify-between border-b border-border/40 bg-white/85 px-4 shadow-sm backdrop-blur-lg sm:h-20 sm:px-6 lg:left-64 lg:px-8 xl:px-10">
+
             {/* Branding */}
             <div className="min-w-0">
               <p className="text-xs font-semibold capitalize text-text-secondary sm:text-sm">
@@ -350,72 +392,128 @@ function App() {
 
               <Route
                 path="/timetable"
-                element={<ProtectedRoute allowedRoles={["student"]}><Timetable /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["student"]}>
+                    <Timetable />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/tasks"
-                element={<ProtectedRoute allowedRoles={["student"]}><Tasks /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["student"]}>
+                    <Tasks />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/exams"
-                element={<ProtectedRoute allowedRoles={["student"]}><Exams /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["student"]}>
+                    <Exams />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/assignments"
-                element={<ProtectedRoute allowedRoles={["student"]}><Assignments /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["student"]}>
+                    <Assignments />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/notes"
-                element={<ProtectedRoute allowedRoles={["student"]}><Notes /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["student"]}>
+                    <Notes />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/community"
-                element={<ProtectedRoute allowedRoles={["student"]}><Community /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["student"]}>
+                    <Community />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/ai"
-                element={<ProtectedRoute allowedRoles={["student"]}><AI /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["student"]}>
+                    <AI />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/expenses"
-                element={<ProtectedRoute allowedRoles={["student"]}><Expenses /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["student"]}>
+                    <Expenses />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/teacher"
-                element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherDashboard /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["teacher"]}>
+                    <TeacherDashboard />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/teacher/assignments"
-                element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherDashboard /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["teacher"]}>
+                    <TeacherDashboard />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/teacher/submissions"
-                element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherDashboard /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["teacher"]}>
+                    <TeacherDashboard />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/admin"
-                element={<ProtectedRoute allowedRoles={["admin"]}><AdminDashboard /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["admin"]}>
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/profile"
-                element={<ProtectedRoute allowedRoles={["student", "teacher"]}><Profile /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["student", "teacher"]}>
+                    <Profile />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
                 path="/notifications"
-                element={<ProtectedRoute allowedRoles={["student", "teacher"]}><Notifications /></ProtectedRoute>}
+                element={
+                  <ProtectedRoute allowedRoles={["student", "teacher"]}>
+                    <Notifications />
+                  </ProtectedRoute>
+                }
               />
 
               <Route
@@ -462,12 +560,18 @@ function App() {
                 onClick={() => setMobileMoreOpen((prev) => !prev)}
                 className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1.5 transition-all duration-200 ${
                   mobileMoreOpen ||
-                  mobileMoreNavigation.some((item) => isNavigationActive(item.path))
+                  mobileMoreNavigation.some((item) =>
+                    isNavigationActive(item.path)
+                  )
                     ? "text-primary"
                     : "text-text-secondary"
                 }`}
               >
-                {mobileMoreOpen ? <X size={21} /> : <MoreHorizontal size={21} />}
+                {mobileMoreOpen ? (
+                  <X size={21} />
+                ) : (
+                  <MoreHorizontal size={21} />
+                )}
 
                 <span className="text-[10px] font-semibold">More</span>
               </button>
@@ -515,7 +619,9 @@ function App() {
                       }`}
                     >
                       <Icon size={21} />
-                      <span className="text-[10px] font-semibold">{item.name}</span>
+                      <span className="text-[10px] font-semibold">
+                        {item.name}
+                      </span>
                     </button>
                   );
                 })}
