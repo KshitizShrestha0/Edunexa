@@ -104,9 +104,7 @@ function SectionHeading({ icon: Icon, title, description, action }) {
         <div className="min-w-0">
           <h2 className="font-bold text-text-primary">{title}</h2>
           {description && (
-            <p className="mt-0.5 text-xs text-text-secondary">
-              {description}
-            </p>
+            <p className="mt-0.5 text-xs text-text-secondary">{description}</p>
           )}
         </div>
       </div>
@@ -121,9 +119,7 @@ function InfoCard({ title, icon: Icon, locked = false, action, children }) {
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
         <div className="flex min-w-0 items-center gap-2">
           {Icon && <Icon size={17} className="shrink-0 text-primary" />}
-          <h2 className="truncate text-sm font-bold text-text-primary">
-            {title}
-          </h2>
+          <h2 className="truncate text-sm font-bold text-text-primary">{title}</h2>
           {locked && (
             <span title="Only visible to you" className="text-text-secondary">
               <Lock size={13} />
@@ -134,6 +130,25 @@ function InfoCard({ title, icon: Icon, locked = false, action, children }) {
       </div>
       <div className="p-5">{children}</div>
     </section>
+  );
+}
+
+function SkillChips({ skills = [] }) {
+  if (!skills.length) {
+    return <p className="text-sm text-text-secondary">No skills added yet.</p>;
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {skills.map((skill, index) => (
+        <span
+          key={`${skill}-${index}`}
+          className="inline-flex items-center rounded-lg border border-primary/15 bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary"
+        >
+          {skill}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -254,9 +269,7 @@ function EntrySection({ title, description, items = [], fields, onChange, icon: 
                 >
                   <label className="mb-1.5 block text-xs font-semibold text-text-primary">
                     {field.label}
-                    {field.name === "title" && (
-                      <span className="text-danger"> *</span>
-                    )}
+                    {field.name === "title" && <span className="text-danger"> *</span>}
                   </label>
 
                   {field.type === "textarea" ? (
@@ -336,9 +349,7 @@ function EntrySection({ title, description, items = [], fields, onChange, icon: 
                   </h3>
 
                   {item.issuer && (
-                    <p className="mt-1 text-xs font-semibold text-primary">
-                      {item.issuer}
-                    </p>
+                    <p className="mt-1 text-xs font-semibold text-primary">{item.issuer}</p>
                   )}
 
                   {item.description && (
@@ -348,15 +359,8 @@ function EntrySection({ title, description, items = [], fields, onChange, icon: 
                   )}
 
                   {item.technologies?.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {item.technologies.map((tech, i) => (
-                        <span
-                          key={i}
-                          className="rounded-md bg-primary-light px-2.5 py-1 text-xs font-medium text-primary"
-                        >
-                          {tech}
-                        </span>
-                      ))}
+                    <div className="mt-3">
+                      <SkillChips skills={item.technologies} />
                     </div>
                   )}
 
@@ -390,20 +394,14 @@ function EntrySection({ title, description, items = [], fields, onChange, icon: 
                 </div>
 
                 <div className="flex shrink-0 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(item, index)}
+                  <button type="button" onClick={() => openEdit(item, index)}
                     title="Edit"
-                    className="rounded-lg p-2 text-text-secondary transition hover:bg-primary-light hover:text-primary"
-                  >
+                    className="rounded-lg p-2 text-text-secondary transition hover:bg-primary-light hover:text-primary">
                     <Pencil size={15} />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteItem(index)}
+                  <button type="button" onClick={() => deleteItem(index)}
                     title="Delete"
-                    className="rounded-lg p-2 text-text-secondary transition hover:bg-danger-light hover:text-danger"
-                  >
+                    className="rounded-lg p-2 text-text-secondary transition hover:bg-danger-light hover:text-danger">
                     <Trash2 size={15} />
                   </button>
                 </div>
@@ -424,7 +422,6 @@ function Profile() {
   const [originalProfile, setOriginalProfile] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [activeTab, setActiveTab] = useState("about");
-  const [skillInput, setSkillInput] = useState("");
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -504,30 +501,6 @@ function Profile() {
     }));
   };
 
-  const addSkill = () => {
-    const skill = skillInput.trim();
-    if (!skill) return;
-
-    const exists = profile.skills.some(
-      (item) => item.toLowerCase() === skill.toLowerCase()
-    );
-
-    if (exists) {
-      setSkillInput("");
-      return;
-    }
-
-    updateField("skills", [...profile.skills, skill]);
-    setSkillInput("");
-  };
-
-  const removeSkill = (index) => {
-    updateField(
-      "skills",
-      profile.skills.filter((_, i) => i !== index)
-    );
-  };
-
   const handlePhotoSelect = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -558,9 +531,7 @@ function Profile() {
       if (!newAvatar) throw new Error("No avatar URL returned.");
 
       setProfile((prev) => ({ ...prev, avatar: newAvatar }));
-      setOriginalProfile((prev) =>
-        prev ? { ...prev, avatar: newAvatar } : prev
-      );
+      setOriginalProfile((prev) => prev ? { ...prev, avatar: newAvatar } : prev);
 
       if (updateUser) updateUser({ ...updatedUser, avatar: newAvatar });
 
@@ -694,11 +665,7 @@ function Profile() {
       text: profile.email,
       href: `mailto:${profile.email}`,
     },
-    {
-      key: "time",
-      icon: Clock,
-      text: `${localTime} local time`,
-    },
+    { key: "time", icon: Clock, text: `${localTime} local time` },
     profile.outOfOffice && {
       key: "ooo",
       icon: Plane,
@@ -739,9 +706,7 @@ function Profile() {
         <div className="flex items-start gap-2.5 rounded-xl border border-danger/20 bg-danger-light p-3.5 text-sm text-danger">
           <AlertCircle size={17} className="mt-0.5 shrink-0" />
           <span className="flex-1">{error}</span>
-          <button type="button" onClick={() => setError("")}>
-            <X size={17} />
-          </button>
+          <button type="button" onClick={() => setError("")}><X size={17} /></button>
         </div>
       )}
 
@@ -749,9 +714,7 @@ function Profile() {
         <div className="flex items-start gap-2.5 rounded-xl border border-success/20 bg-success-light p-3.5 text-sm text-success">
           <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
           <span className="flex-1">{success}</span>
-          <button type="button" onClick={() => setSuccess("")}>
-            <X size={17} />
-          </button>
+          <button type="button" onClick={() => setSuccess("")}><X size={17} /></button>
         </div>
       )}
 
@@ -778,9 +741,7 @@ function Profile() {
                 </div>
                 <p className="mt-1 text-sm text-text-secondary">Student</p>
                 {profile.email && (
-                  <p className="mt-1 break-all text-xs text-text-secondary">
-                    {profile.email}
-                  </p>
+                  <p className="mt-1 break-all text-xs text-text-secondary">{profile.email}</p>
                 )}
               </div>
 
@@ -809,9 +770,7 @@ function Profile() {
                   }`}
                 >
                   {tab.label}
-                  {active && (
-                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-primary" />
-                  )}
+                  {active && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-primary" />}
                 </button>
               );
             })}
@@ -833,37 +792,17 @@ function Profile() {
 
                 <div className="mt-8">
                   <h3 className={sectionTitleClass}>Skills & Expertise</h3>
-                  {profile.skills.length ? (
-                    <div className="flex flex-wrap gap-2">
-                      {profile.skills.map((skill, index) => (
-                        <span
-                          key={`${skill}-${index}`}
-                          className="rounded-lg border border-primary/10 bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-text-secondary">No skills added yet.</p>
-                  )}
+                  <SkillChips skills={profile.skills} />
                 </div>
 
                 <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {stats.map((stat) => {
                     const Icon = stat.icon;
                     return (
-                      <div
-                        key={stat.label}
-                        className="rounded-xl border border-border bg-page/60 p-4 text-center"
-                      >
+                      <div key={stat.label} className="rounded-xl border border-border bg-page/60 p-4 text-center">
                         <Icon size={18} className="mx-auto mb-2 text-primary" />
-                        <p className="text-xl font-extrabold tabular-nums text-text-primary">
-                          {stat.value}
-                        </p>
-                        <p className="mt-1 text-[10px] font-semibold text-text-secondary">
-                          {stat.label}
-                        </p>
+                        <p className="text-xl font-extrabold tabular-nums text-text-primary">{stat.value}</p>
+                        <p className="mt-1 text-[10px] font-semibold text-text-secondary">{stat.label}</p>
                       </div>
                     );
                   })}
@@ -878,48 +817,28 @@ function Profile() {
                   {profile.projects.length ? (
                     <div className="space-y-3">
                       {profile.projects.map((item, index) => (
-                        <div
-                          key={item._id || index}
-                          className="rounded-xl border border-border p-4 transition hover:border-primary/30"
-                        >
-                          <h4 className="text-sm font-bold text-text-primary">
-                            {item.title}
-                          </h4>
+                        <div key={item._id || index} className="rounded-xl border border-border p-4 transition hover:border-primary/30">
+                          <h4 className="text-sm font-bold text-text-primary">{item.title}</h4>
                           {item.description && (
-                            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-text-secondary">
-                              {item.description}
-                            </p>
+                            <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-text-secondary">{item.description}</p>
                           )}
+
                           {item.technologies?.length > 0 && (
-                            <div className="mt-3 flex flex-wrap gap-1.5">
-                              {item.technologies.map((tech, i) => (
-                                <span
-                                  key={i}
-                                  className="rounded-md bg-primary-light px-2 py-1 text-xs text-primary"
-                                >
-                                  {tech}
-                                </span>
-                              ))}
+                            <div className="mt-3">
+                              <SkillChips skills={item.technologies} />
                             </div>
                           )}
+
                           <div className="mt-3 flex flex-wrap gap-3">
                             {item.githubUrl && getSafeUrl(item.githubUrl) && (
-                              <a
-                                href={getSafeUrl(item.githubUrl)}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                              >
+                              <a href={getSafeUrl(item.githubUrl)} target="_blank" rel="noreferrer"
+                                className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
                                 GitHub <ExternalLink size={12} />
                               </a>
                             )}
                             {item.liveUrl && getSafeUrl(item.liveUrl) && (
-                              <a
-                                href={getSafeUrl(item.liveUrl)}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                              >
+                              <a href={getSafeUrl(item.liveUrl)} target="_blank" rel="noreferrer"
+                                className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
                                 Live Demo <ExternalLink size={12} />
                               </a>
                             )}
@@ -939,12 +858,8 @@ function Profile() {
                       {profile.achievements.map((item, index) => (
                         <div key={item._id || index} className="rounded-xl border border-border p-4">
                           <h4 className="text-sm font-bold text-text-primary">{item.title}</h4>
-                          {item.issuer && (
-                            <p className="mt-1 text-xs font-semibold text-primary">{item.issuer}</p>
-                          )}
-                          {item.description && (
-                            <p className="mt-2 text-sm leading-6 text-text-secondary">{item.description}</p>
-                          )}
+                          {item.issuer && <p className="mt-1 text-xs font-semibold text-primary">{item.issuer}</p>}
+                          {item.description && <p className="mt-2 text-sm leading-6 text-text-secondary">{item.description}</p>}
                           {item.date && (
                             <p className="mt-2 flex items-center gap-1.5 text-xs text-text-secondary">
                               <CalendarDays size={13} /> {new Date(item.date).toLocaleDateString()}
@@ -965,21 +880,15 @@ function Profile() {
                       {profile.certificates.map((item, index) => (
                         <div key={item._id || index} className="rounded-xl border border-border p-4">
                           <h4 className="text-sm font-bold text-text-primary">{item.title}</h4>
-                          {item.issuer && (
-                            <p className="mt-1 text-xs font-semibold text-primary">{item.issuer}</p>
-                          )}
+                          {item.issuer && <p className="mt-1 text-xs font-semibold text-primary">{item.issuer}</p>}
                           {item.issueDate && (
                             <p className="mt-2 text-xs text-text-secondary">
                               Issued: {new Date(item.issueDate).toLocaleDateString()}
                             </p>
                           )}
                           {item.credentialUrl && getSafeUrl(item.credentialUrl) && (
-                            <a
-                              href={getSafeUrl(item.credentialUrl)}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                            >
+                            <a href={getSafeUrl(item.credentialUrl)} target="_blank" rel="noreferrer"
+                              className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
                               View Certificate <ExternalLink size={12} />
                             </a>
                           )}
@@ -1001,9 +910,7 @@ function Profile() {
                     {contactRows.map((row) => {
                       const RowIcon = row.icon;
                       const content = (
-                        <span className="break-all text-sm text-text-secondary">
-                          {row.text}
-                        </span>
+                        <span className="break-all text-sm text-text-secondary">{row.text}</span>
                       );
 
                       return (
@@ -1012,28 +919,22 @@ function Profile() {
                             <RowIcon size={18} />
                           </div>
                           {row.href ? (
-                            <a
-                              href={row.href}
+                            <a href={row.href}
                               target={row.href.startsWith("mailto:") ? undefined : "_blank"}
                               rel="noopener noreferrer"
-                              className="flex min-w-0 items-center gap-1.5 transition hover:text-primary"
-                            >
+                              className="flex min-w-0 items-center gap-1.5 transition hover:text-primary">
                               {content}
                               {!row.href.startsWith("mailto:") && (
                                 <ArrowUpRight size={13} className="shrink-0 text-text-secondary" />
                               )}
                             </a>
-                          ) : (
-                            content
-                          )}
+                          ) : content}
                         </li>
                       );
                     })}
                   </ul>
                 ) : (
-                  <p className="text-sm text-text-secondary">
-                    No contact information available.
-                  </p>
+                  <p className="text-sm text-text-secondary">No contact information available.</p>
                 )}
               </div>
             )}
@@ -1067,35 +968,22 @@ function Profile() {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handlePhotoSelect}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
+                <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp"
+                  onChange={handlePhotoSelect} className="hidden" />
+                <button type="button" onClick={() => fileInputRef.current?.click()}
                   disabled={uploadingPhoto}
-                  className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-xs font-semibold text-text-primary hover:border-primary hover:text-primary disabled:opacity-60"
-                >
+                  className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-xs font-semibold text-text-primary hover:border-primary hover:text-primary disabled:opacity-60">
                   {uploadingPhoto ? <LoaderCircle size={15} className="animate-spin" /> : <Camera size={15} />}
                   {uploadingPhoto ? "Uploading..." : "Change Photo"}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => updateField("outOfOffice", !profile.outOfOffice)}
-                  className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-xs font-semibold text-text-primary hover:border-primary hover:text-primary"
-                >
+                <button type="button" onClick={() => updateField("outOfOffice", !profile.outOfOffice)}
+                  className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3.5 py-2.5 text-xs font-semibold text-text-primary hover:border-primary hover:text-primary">
                   <Plane size={15} />
                   {profile.outOfOffice ? "Back in office" : "Out of office"}
                 </button>
               </div>
             </div>
-            <p className="mt-3 text-xs text-text-secondary">
-              JPG, PNG or WEBP. Maximum file size 2MB.
-            </p>
+            <p className="mt-3 text-xs text-text-secondary">JPG, PNG or WEBP. Maximum file size 2MB.</p>
           </section>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -1117,16 +1005,12 @@ function Profile() {
 
           <div className="grid min-w-0 gap-6 lg:grid-cols-3">
             <div className="min-w-0 space-y-6 lg:col-span-2">
-              <InfoCard
-                title="My Tasks"
-                icon={ListChecks}
-                locked
+              <InfoCard title="My Tasks" icon={ListChecks} locked
                 action={
                   <Link to="/tasks" className="flex items-center gap-1 text-xs font-semibold text-primary transition hover:underline">
                     View all <ArrowUpRight size={14} />
                   </Link>
-                }
-              >
+                }>
                 {tasksLoading ? (
                   <div className="flex justify-center py-6">
                     <LoaderCircle size={22} className="animate-spin text-primary" />
@@ -1167,14 +1051,8 @@ function Profile() {
                 <div className="space-y-4">
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold text-text-primary">Full Name</label>
-                    <input
-                      value={profile.name}
-                      onChange={(e) => updateField("name", e.target.value)}
-                      required
-                      maxLength={60}
-                      className={inputClass}
-                      placeholder="Enter your full name"
-                    />
+                    <input value={profile.name} onChange={(e) => updateField("name", e.target.value)}
+                      required maxLength={60} className={inputClass} placeholder="Enter your full name" />
                   </div>
 
                   <div>
@@ -1190,87 +1068,34 @@ function Profile() {
                       <label className="text-xs font-semibold text-text-primary">About Me</label>
                       <span className="text-xs text-text-secondary">{profile.bio.length}/500</span>
                     </div>
-                    <textarea
-                      rows={4}
-                      maxLength={500}
-                      value={profile.bio}
+                    <textarea rows={4} maxLength={500} value={profile.bio}
                       onChange={(e) => updateField("bio", e.target.value)}
                       placeholder="Tell us about yourself, your interests and goals..."
-                      className={`${inputClass} resize-y`}
-                    />
+                      className={`${inputClass} resize-y`} />
                   </div>
                 </div>
               </section>
 
-              {/* Skills */}
               <section className={`${cardClass} p-5 sm:p-6`}>
-                <SectionHeading
-                  icon={Code2}
-                  title="Skills"
-                  description="Your technical and personal skills"
-                />
-
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <input
-                    value={skillInput}
-                    onChange={(e) => setSkillInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        addSkill();
-                      }
-                    }}
-                    placeholder="Enter a skill, e.g. React"
-                    className={inputClass}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={addSkill}
-                    className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
-                  >
-                    <Plus size={16} />
-                    Add Skill
-                  </button>
-                </div>
-
-                <div className="mt-4">
-                  <p className="mb-3 text-xs font-semibold text-text-secondary">
-                    Your Skills ({profile.skills.length})
-                  </p>
-
-                  {profile.skills.length > 0 ? (
-                    <div className="flex flex-wrap gap-2">
-                      {profile.skills.map((skill, index) => (
-                        <span
-                          key={`${skill}-${index}`}
-                          className="inline-flex items-center gap-2 rounded-lg border border-primary/15 bg-primary-light px-3 py-2 text-xs font-semibold text-primary"
-                        >
-                          {skill}
-                          <button
-                            type="button"
-                            onClick={() => removeSkill(index)}
-                            title={`Remove ${skill}`}
-                            className="rounded-md p-0.5 transition hover:bg-danger-light hover:text-danger"
-                          >
-                            <X size={13} />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-text-secondary">
-                      No skills added yet.
-                    </p>
+                <SectionHeading icon={Code2} title="Skills" description="Your technical and personal skills" />
+                <label className="mb-1.5 block text-xs font-semibold text-text-primary">Add Your Skills</label>
+                <input
+                  value={profile.skills.join(", ")}
+                  onChange={(e) => updateField(
+                    "skills",
+                    e.target.value.split(",").map((s) => s.trim()).filter(Boolean)
                   )}
+                  placeholder="React, JavaScript, Node.js, MongoDB..."
+                  className={inputClass}
+                />
+                <p className="mt-2 text-xs text-text-secondary">Separate each skill with a comma.</p>
+                <div className="mt-4">
+                  <SkillChips skills={profile.skills} />
                 </div>
               </section>
 
-              <EntrySection
-                title="Projects"
-                description="Showcase your work and personal projects."
-                icon={BriefcaseBusiness}
-                items={profile.projects}
+              <EntrySection title="Projects" description="Showcase your work and personal projects."
+                icon={BriefcaseBusiness} items={profile.projects}
                 onChange={(items) => updateField("projects", items)}
                 fields={[
                   { name: "title", label: "Project Title" },
@@ -1281,11 +1106,8 @@ function Profile() {
                 ]}
               />
 
-              <EntrySection
-                title="Achievements"
-                description="Add your academic and personal achievements."
-                icon={Award}
-                items={profile.achievements}
+              <EntrySection title="Achievements" description="Add your academic and personal achievements."
+                icon={Award} items={profile.achievements}
                 onChange={(items) => updateField("achievements", items)}
                 fields={[
                   { name: "title", label: "Achievement Title" },
@@ -1295,11 +1117,8 @@ function Profile() {
                 ]}
               />
 
-              <EntrySection
-                title="Certificates"
-                description="Show your courses and professional certificates."
-                icon={GraduationCap}
-                items={profile.certificates}
+              <EntrySection title="Certificates" description="Show your courses and professional certificates."
+                icon={GraduationCap} items={profile.certificates}
                 onChange={(items) => updateField("certificates", items)}
                 fields={[
                   { name: "title", label: "Certificate Title" },
@@ -1316,39 +1135,27 @@ function Profile() {
                     <label className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-text-primary">
                       <FaGithub size={16} /> GitHub URL
                     </label>
-                    <input
-                      type="url"
-                      value={profile.socialLinks.github}
+                    <input type="url" value={profile.socialLinks.github}
                       onChange={(e) => updateSocialLink("github", e.target.value)}
-                      placeholder="https://github.com/username"
-                      className={inputClass}
-                    />
+                      placeholder="https://github.com/username" className={inputClass} />
                   </div>
 
                   <div>
                     <label className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-text-primary">
                       <FaLinkedin size={16} /> LinkedIn URL
                     </label>
-                    <input
-                      type="url"
-                      value={profile.socialLinks.linkedin}
+                    <input type="url" value={profile.socialLinks.linkedin}
                       onChange={(e) => updateSocialLink("linkedin", e.target.value)}
-                      placeholder="https://linkedin.com/in/username"
-                      className={inputClass}
-                    />
+                      placeholder="https://linkedin.com/in/username" className={inputClass} />
                   </div>
 
                   <div>
                     <label className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-text-primary">
                       <Link2 size={16} /> Personal Website
                     </label>
-                    <input
-                      type="url"
-                      value={profile.socialLinks.website}
+                    <input type="url" value={profile.socialLinks.website}
                       onChange={(e) => updateSocialLink("website", e.target.value)}
-                      placeholder="https://yourwebsite.com"
-                      className={inputClass}
-                    />
+                      placeholder="https://yourwebsite.com" className={inputClass} />
                   </div>
                 </div>
               </section>
@@ -1369,25 +1176,28 @@ function Profile() {
                   </div>
                 )}
               </InfoCard>
+
+              <div className="rounded-2xl border border-primary/15 bg-primary-light/40 p-5">
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-primary">
+                  <Sparkles size={19} />
+                </div>
+                <h3 className="text-sm font-bold text-text-primary">Your Portfolio</h3>
+                <p className="mt-1 text-xs leading-5 text-text-secondary">
+                  Keep your profile updated to showcase your skills and work.
+                </p>
+              </div>
             </aside>
           </div>
 
           <div className="sticky bottom-20 z-10 flex flex-col gap-3 rounded-xl border border-border bg-surface/95 p-3 shadow-lg backdrop-blur-md sm:bottom-4 sm:flex-row sm:items-center sm:justify-end sm:px-5">
             <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
-              <button
-                type="button"
-                onClick={handleCancelEdit}
-                disabled={saving}
-                className="flex items-center justify-center gap-2 rounded-xl border border-border px-5 py-3 text-sm font-semibold text-text-secondary hover:bg-page disabled:opacity-60"
-              >
+              <button type="button" onClick={handleCancelEdit} disabled={saving}
+                className="flex items-center justify-center gap-2 rounded-xl border border-border px-5 py-3 text-sm font-semibold text-text-secondary hover:bg-page disabled:opacity-60">
                 <ArrowLeft size={16} /> Cancel
               </button>
 
-              <button
-                type="submit"
-                disabled={saving || uploadingPhoto}
-                className="flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
-              >
+              <button type="submit" disabled={saving || uploadingPhoto}
+                className="flex items-center justify-center gap-2 rounded-xl bg-primary px-7 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60">
                 {saving ? <LoaderCircle size={17} className="animate-spin" /> : <Save size={17} />}
                 {saving ? "Saving Profile..." : "Save Profile"}
               </button>
