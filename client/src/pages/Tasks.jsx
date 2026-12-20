@@ -23,63 +23,63 @@ const initialForm = {
   dueDate: "",
 };
 
-// Soft pastel themes inspired by the Kanban screenshot
+// Edunexa teal card themes
 const cardThemes = [
   {
-    bg: "bg-[#E8F1FF]",
-    border: "border-[#D4E4FF]",
-    title: "text-[#2563EB]",
-    dotActive: "bg-[#2563EB]",
-    dotInactive: "bg-[#C7DCFF]",
-    tagText: "text-[#3B82F6]",
+    bg: "bg-[#E8F5F3]",
+    border: "border-[#CDE9E5]",
+    title: "text-[#087E78]",
+    dotActive: "bg-[#087E78]",
+    dotInactive: "bg-[#C5E5E0]",
+    tagText: "text-[#087E78]",
   },
   {
-    bg: "bg-[#F3E8FF]",
-    border: "border-[#E5D0FF]",
-    title: "text-[#6D28D9]",
-    dotActive: "bg-[#6D28D9]",
-    dotInactive: "bg-[#DCC4FF]",
-    tagText: "text-[#7C3AED]",
+    bg: "bg-[#E1F2EF]",
+    border: "border-[#C5E7E1]",
+    title: "text-[#075E59]",
+    dotActive: "bg-[#075E59]",
+    dotInactive: "bg-[#B9DFD8]",
+    tagText: "text-[#075E59]",
   },
   {
-    bg: "bg-[#FFF0DB]",
-    border: "border-[#FFE1B8]",
-    title: "text-[#D97706]",
-    dotActive: "bg-[#D97706]",
-    dotInactive: "bg-[#FAD9AE]",
-    tagText: "text-[#D97706]",
+    bg: "bg-[#EDF8F6]",
+    border: "border-[#D5ECE7]",
+    title: "text-[#0D9488]",
+    dotActive: "bg-[#0D9488]",
+    dotInactive: "bg-[#C9EAE4]",
+    tagText: "text-[#0D9488]",
   },
   {
-    bg: "bg-[#E0F7EC]",
-    border: "border-[#C2EED9]",
-    title: "text-[#059669]",
-    dotActive: "bg-[#059669]",
-    dotInactive: "bg-[#B7E8D0]",
-    tagText: "text-[#059669]",
+    bg: "bg-[#E5F4F1]",
+    border: "border-[#C9E8E1]",
+    title: "text-[#0F766E]",
+    dotActive: "bg-[#0F766E]",
+    dotInactive: "bg-[#C0E3DB]",
+    tagText: "text-[#0F766E]",
   },
   {
-    bg: "bg-[#FFE8EC]",
-    border: "border-[#FFD1D9]",
-    title: "text-[#E11D48]",
-    dotActive: "bg-[#E11D48]",
-    dotInactive: "bg-[#FBCAD3]",
-    tagText: "text-[#E11D48]",
+    bg: "bg-[#EAF6F4]",
+    border: "border-[#D1EAE5]",
+    title: "text-[#087E78]",
+    dotActive: "bg-[#087E78]",
+    dotInactive: "bg-[#C9E7E2]",
+    tagText: "text-[#087E78]",
   },
   {
-    bg: "bg-[#E0F4FC]",
-    border: "border-[#C2E8F7]",
-    title: "text-[#0284C7]",
-    dotActive: "bg-[#0284C7]",
-    dotInactive: "bg-[#BCE3F3]",
-    tagText: "text-[#0284C7]",
+    bg: "bg-[#E0F4F1]",
+    border: "border-[#BFE7DF]",
+    title: "text-[#0D8078]",
+    dotActive: "bg-[#0D8078]",
+    dotInactive: "bg-[#B8E2D9]",
+    tagText: "text-[#0D8078]",
   },
 ];
 
 const getThemeForTask = (task, index) => {
-  if (task.priority === "high") return cardThemes[4]; // Rose
-  if (task.priority === "low") return cardThemes[0]; // Soft Blue
-  if (task.status === "completed") return cardThemes[5]; // Cyan
-  if (task.status === "in-progress") return cardThemes[2]; // Amber
+  if (task.priority === "high") return cardThemes[4];
+  if (task.priority === "low") return cardThemes[0];
+  if (task.status === "completed") return cardThemes[5];
+  if (task.status === "in-progress") return cardThemes[2];
   return cardThemes[index % cardThemes.length];
 };
 
@@ -239,7 +239,9 @@ function Tasks() {
       : "No due date";
 
   const today = new Date();
-  const currentMonth = today.toLocaleDateString("en-US", { month: "long" });
+  const currentMonth = today.toLocaleDateString("en-US", {
+    month: "long",
+  });
   const formattedToday = today.toLocaleDateString("en-US", {
     weekday: "long",
     month: "short",
@@ -248,11 +250,11 @@ function Tasks() {
   });
 
   const inputClass =
-    "w-full min-w-0 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10";
+    "w-full min-w-0 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#087E78] focus:ring-2 focus:ring-[#087E78]/10";
 
   return (
     <div className="min-h-full w-full min-w-0 space-y-6 pb-10">
-      {/* Top Board Header (matches screenshot toolbar) */}
+      {/* Top Board Header */}
       <div className="flex flex-col gap-4 rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm sm:p-5 lg:flex-row lg:items-center lg:justify-between">
         {/* Date */}
         <div className="min-w-0">
@@ -273,7 +275,7 @@ function Tasks() {
           </span>
         </div>
 
-        {/* Right Controls: Search, Filters, Create Task */}
+        {/* Right Controls */}
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <div className="relative flex-1 sm:w-48 sm:flex-none">
             <Search
@@ -284,7 +286,7 @@ function Tasks() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Find something..."
-              className="w-full rounded-xl border border-gray-200 bg-gray-50/80 py-2.5 pl-9 pr-3 text-xs text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-gray-400 focus:bg-white sm:text-sm"
+              className="w-full rounded-xl border border-gray-200 bg-gray-50/80 py-2.5 pl-9 pr-3 text-xs text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#087E78] focus:bg-white sm:text-sm"
             />
           </div>
 
@@ -293,7 +295,7 @@ function Tasks() {
               onClick={() => setFilterOpen((prev) => !prev)}
               className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition sm:text-sm ${
                 priorityFilter !== "all"
-                  ? "border-gray-900 bg-gray-100 text-gray-900"
+                  ? "border-[#087E78] bg-[#E8F5F3] text-[#087E78]"
                   : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
               }`}
             >
@@ -315,8 +317,8 @@ function Tasks() {
                     }}
                     className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-xs font-medium capitalize transition ${
                       priorityFilter === p
-                        ? "bg-gray-900 text-white"
-                        : "text-gray-700 hover:bg-gray-100"
+                        ? "bg-[#087E78] text-white"
+                        : "text-gray-700 hover:bg-[#E8F5F3] hover:text-[#087E78]"
                     }`}
                   >
                     {p === "all" ? "All Priorities" : p}
@@ -331,14 +333,14 @@ function Tasks() {
             onClick={loadTasks}
             title="Refresh tasks"
             aria-label="Refresh tasks"
-            className="rounded-xl border border-gray-200 bg-white p-2.5 text-gray-600 transition hover:bg-gray-50 hover:text-gray-900"
+            className="rounded-xl border border-gray-200 bg-white p-2.5 text-gray-600 transition hover:border-[#BFE7DF] hover:bg-[#E8F5F3] hover:text-[#087E78]"
           >
             <RefreshCw size={16} />
           </button>
 
           <button
             onClick={() => openCreateModal("pending")}
-            className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gray-900 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-black sm:text-sm"
+            className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#087E78] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#075E59] sm:text-sm"
           >
             <Plus size={16} />
             Create task
@@ -349,7 +351,7 @@ function Tasks() {
       {/* Loading / Error States */}
       {loading ? (
         <div className="flex justify-center py-20">
-          <div className="h-9 w-9 animate-spin rounded-full border-4 border-gray-200 border-t-gray-900" />
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#D9F2EE] border-t-[#087E78]" />
         </div>
       ) : error ? (
         <div className="rounded-2xl border border-gray-200 bg-white py-14 text-center shadow-sm">
@@ -357,7 +359,7 @@ function Tasks() {
           <p className="mt-3 text-sm text-red-600">{error}</p>
           <button
             onClick={loadTasks}
-            className="mt-3 text-sm font-semibold text-gray-900 underline"
+            className="mt-3 text-sm font-semibold text-[#087E78] underline"
           >
             Try again
           </button>
@@ -378,11 +380,11 @@ function Tasks() {
                 {/* Column Header */}
                 <div className="flex items-center justify-between px-1 pb-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-gray-700">▸</span>
+                    <span className="text-[10px] text-[#087E78]">▸</span>
                     <h2 className="text-sm font-bold text-gray-900 sm:text-base">
                       {col.title}
                     </h2>
-                    <span className="rounded-full bg-gray-200/80 px-2 py-0.5 text-[11px] font-semibold text-gray-600">
+                    <span className="rounded-full bg-[#E8F5F3] px-2 py-0.5 text-[11px] font-semibold text-[#087E78]">
                       {colTasks.length}
                     </span>
                   </div>
@@ -391,7 +393,7 @@ function Tasks() {
                     onClick={() => openCreateModal(col.key)}
                     title={`Add task to ${col.title}`}
                     aria-label={`Add task to ${col.title}`}
-                    className="rounded-lg p-1 text-gray-500 transition hover:bg-gray-200/70 hover:text-gray-900"
+                    className="rounded-lg p-1 text-gray-500 transition hover:bg-[#E8F5F3] hover:text-[#087E78]"
                   >
                     <Plus size={18} />
                   </button>
@@ -405,7 +407,7 @@ function Tasks() {
                     </p>
                     <button
                       onClick={() => openCreateModal(col.key)}
-                      className="mt-2 text-xs font-semibold text-gray-700 hover:underline"
+                      className="mt-2 text-xs font-semibold text-[#087E78] hover:underline"
                     >
                       + Add a task
                     </button>
@@ -422,7 +424,7 @@ function Tasks() {
                           key={task._id}
                           className={`relative rounded-2xl border p-4 transition hover:shadow-md ${theme.bg} ${theme.border}`}
                         >
-                          {/* Top Row: Tags & Action Menu */}
+                          {/* Top Row */}
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span
@@ -431,7 +433,8 @@ function Tasks() {
                                 #{task.priority || "medium"}
                               </span>
                               <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-medium text-gray-600 shadow-xs">
-                                #{task.status === "in-progress"
+                                #
+                                {task.status === "in-progress"
                                   ? "progress"
                                   : task.status || "pending"}
                               </span>
@@ -445,7 +448,7 @@ function Tasks() {
                                   )
                                 }
                                 aria-label="Task options"
-                                className="rounded-lg p-1 text-gray-500 transition hover:bg-white/70 hover:text-gray-900"
+                                className="rounded-lg p-1 text-gray-500 transition hover:bg-white/70 hover:text-[#087E78]"
                               >
                                 <MoreVertical size={16} />
                               </button>
@@ -454,7 +457,7 @@ function Tasks() {
                                 <div className="absolute right-0 z-20 mt-1 w-32 rounded-xl border border-gray-200 bg-white p-1 shadow-lg">
                                   <button
                                     onClick={() => openEditModal(task)}
-                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100"
+                                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-[#E8F5F3] hover:text-[#087E78]"
                                   >
                                     <Pencil size={13} />
                                     Edit
@@ -479,13 +482,15 @@ function Tasks() {
                             className={`mt-3 break-words text-sm font-bold leading-snug sm:text-[15px] ${
                               theme.title
                             } ${
-                              task.status === "completed" ? "line-through opacity-75" : ""
+                              task.status === "completed"
+                                ? "line-through opacity-75"
+                                : ""
                             }`}
                           >
                             {task.title}
                           </h3>
 
-                          {/* Description / Note */}
+                          {/* Description */}
                           {task.description && (
                             <p className="mt-1.5 line-clamp-2 break-words text-xs leading-relaxed text-gray-600/90">
                               <span className="font-semibold">Note:</span>{" "}
@@ -493,7 +498,7 @@ function Tasks() {
                             </p>
                           )}
 
-                          {/* Dotted Progress Bar */}
+                          {/* Progress Bar */}
                           <div className="mt-4">
                             <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-gray-500">
                               <span>Progress</span>
@@ -513,7 +518,7 @@ function Tasks() {
                             </div>
                           </div>
 
-                          {/* Footer: Due Date & Quick Status Select */}
+                          {/* Footer */}
                           <div className="mt-4 flex items-center justify-between gap-2 pt-1">
                             <span className="flex items-center gap-1.5 text-[11px] font-medium text-gray-600">
                               <CalendarDays size={13} />
@@ -526,7 +531,7 @@ function Tasks() {
                                 updateStatus(task, e.target.value)
                               }
                               aria-label={`Change status for ${task.title}`}
-                              className="rounded-lg border border-black/5 bg-white/80 px-2 py-1 text-[11px] font-semibold text-gray-700 outline-none backdrop-blur-sm transition hover:bg-white focus:border-gray-400"
+                              className="rounded-lg border border-black/5 bg-white/80 px-2 py-1 text-[11px] font-semibold text-gray-700 outline-none backdrop-blur-sm transition hover:bg-white focus:border-[#087E78]"
                             >
                               <option value="pending">Todo</option>
                               <option value="in-progress">In Progress</option>
@@ -659,7 +664,7 @@ function Tasks() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-black disabled:opacity-60"
+                  className="rounded-xl bg-[#087E78] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#075E59] disabled:opacity-60"
                 >
                   {saving
                     ? "Saving..."
