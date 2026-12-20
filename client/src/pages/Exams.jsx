@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   Plus,
@@ -14,7 +13,20 @@ import {
   RefreshCw,
   AlertTriangle,
   Check,
+  ChevronDown,
+  Layers,
+  GraduationCap,
 } from "lucide-react";
+import {
+  ResponsiveContainer,
+  ComposedChart,
+  Bar,
+  Area,
+  Tooltip,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+} from "recharts";
 import api from "../lib/api";
 
 const initialForm = {
@@ -26,6 +38,76 @@ const initialForm = {
   location: "",
   description: "",
 };
+
+const monthLabels = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+const cardClass =
+  "min-w-0 rounded-2xl border border-border bg-surface shadow-sm";
+
+const softCardClass =
+  "min-w-0 rounded-2xl border border-border bg-gradient-to-br from-ai-light/60 to-surface shadow-sm";
+
+const pillTooltip = (renderText) => ({ active, payload }) => {
+  if (!active || !payload?.length) return null;
+
+  return (
+    <div className="rounded-full border border-border bg-surface px-3 py-1.5 text-[11px] font-medium text-text-primary shadow-lg">
+      {renderText(payload[0].payload)}
+    </div>
+  );
+};
+
+/* Circular progress ring with Edunexa teal gradient */
+function RingProgress({ percent }) {
+  const size = 104;
+  const stroke = 11;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (percent / 100) * circumference;
+
+  return (
+    <div className="relative h-[104px] w-[104px] shrink-0">
+      <svg width={size} height={size} className="-rotate-90">
+        <defs>
+          <linearGradient id="examRing" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#14B8A6" />
+            <stop offset="100%" stopColor="#087E78" />
+          </linearGradient>
+        </defs>
+
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="#D9F2EE"
+          strokeWidth={stroke}
+          opacity={0.7}
+        />
+
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="url(#examRing)"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="transition-all duration-700"
+        />
+      </svg>
+
+      <span className="absolute inset-0 flex items-center justify-center text-xl font-semibold text-text-primary">
+        {percent}%
+      </span>
+    </div>
+  );
+}
 
 function Exams() {
   const [exams, setExams] = useState([]);
@@ -39,6 +121,10 @@ function Exams() {
   const [saving, setSaving] = useState(false);
   const [deleteExam, setDeleteExam] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  const [chartYear, setChartYear] = useState(new Date().getFullYear());
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkSaving, setBulkSaving] = useState(false);
 
   const loadExams = async () => {
     try {
@@ -119,6 +205,7 @@ function Exams() {
     try {
       setDeleting(true);
       await api.delete(`/exams/${deleteExam._id}`);
+      setSelectedIds((prev) => prev.filter((id) => id !== deleteExam._id));
       setDeleteExam(null);
       await loadExams();
     } catch (err) {
@@ -137,6 +224,27 @@ function Exams() {
     }
   };
 
+  const markSelectedCompleted = async () => {
+    if (!selectedIds.length) return;
+
+    try {
+      setBulkSaving(true);
+
+      await Promise.all(
+        selectedIds.map((id) =>
+          api.patch(`/exams/${id}`, { status: "completed" })
+        )
+      );
+
+      setSelectedIds([]);
+      await loadExams();
+    } catch (err) {
+      alert(err.response?.data?.message || "Unable to update selected exams.");
+    } finally {
+      setBulkSaving(false);
+    }
+  };
+
   const filteredExams = exams.filter((exam) => {
     const query = search.toLowerCase();
 
@@ -150,6 +258,28 @@ function Exams() {
     return matchesSearch && matchesFilter;
   });
 
+  const allSelected =
+    filteredExams.length > 0 &&
+    filteredExams.every((exam) => selectedIds.includes(exam._id));
+
+  const toggleSelect = (id) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds((prev) =>
+        prev.filter((id) => !filteredExams.some((exam) => exam._id === id))
+      );
+    } else {
+      setSelectedIds((prev) => [
+        ...new Set([...prev, ...filteredExams.map((exam) => exam._id)]),
+      ]);
+    }
+  };
+
   const upcomingCount = exams.filter(
     (exam) => exam.status === "upcoming"
   ).length;
@@ -157,6 +287,10 @@ function Exams() {
   const completedCount = exams.filter(
     (exam) => exam.status === "completed"
   ).length;
+
+  const completionPercent = exams.length
+    ? Math.round((completedCount / exams.length) * 100)
+    : 0;
 
   const formatDate = (date) =>
     date
@@ -168,29 +302,131 @@ function Exams() {
         })
       : "Date not set";
 
-  const stats = [
-    {
-      label: "Total Exams",
-      value: exams.length,
-      icon: BookOpen,
-      iconStyle: "bg-info-light text-info",
-    },
-    {
-      label: "Upcoming Exams",
-      value: upcomingCount,
-      icon: CalendarDays,
-      iconStyle: "bg-ai-light text-ai",
-    },
-    {
-      label: "Completed Exams",
-      value: completedCount,
-      icon: Check,
-      iconStyle: "bg-success-light text-success",
-    },
-  ];
+  const formatShortDate = (date) =>
+    date
+      ? new Date(date).toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        })
+      : "Not set";
+
+  const formatTime = (exam) =>
+    exam.startTime || exam.endTime
+      ? `${exam.startTime || "--"} - ${exam.endTime || "--"}`
+      : "--";
+
+  // Next exam
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+
+  const nextExam = exams
+    .filter(
+      (exam) =>
+        exam.status !== "completed" &&
+        exam.examDate &&
+        new Date(exam.examDate) >= todayStart
+    )
+    .sort((a, b) => new Date(a.examDate) - new Date(b.examDate))[0];
+
+  // Upcoming exams this month
+  const now = new Date();
+  const upcomingThisMonth = exams.filter((exam) => {
+    if (exam.status === "completed" || !exam.examDate) return false;
+
+    const date = new Date(exam.examDate);
+
+    return (
+      date.getFullYear() === now.getFullYear() &&
+      date.getMonth() === now.getMonth()
+    );
+  }).length;
+
+  // Weekly bars for the next 16 weeks
+  const weekBars = Array.from({ length: 16 }, (_, index) => {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() + index * 7);
+
+    const end = new Date(start);
+    end.setDate(end.getDate() + 7);
+
+    return exams.filter((exam) => {
+      if (exam.status === "completed" || !exam.examDate) return false;
+
+      const date = new Date(exam.examDate);
+      return date >= start && date < end;
+    }).length;
+  });
+
+  const maxWeek = Math.max(...weekBars, 1);
+
+  // Monthly timeline for the selected year
+  const timelineData = monthLabels.map((label, monthIndex) => {
+    const inMonth = exams.filter((exam) => {
+      if (!exam.examDate) return false;
+
+      const date = new Date(exam.examDate);
+
+      return (
+        date.getFullYear() === chartYear &&
+        date.getMonth() === monthIndex
+      );
+    });
+
+    return {
+      label,
+      upcoming: inMonth.filter((exam) => exam.status !== "completed").length,
+      completed: inMonth.filter((exam) => exam.status === "completed").length,
+    };
+  });
+
+  const monthlyTotals = timelineData.map(
+    (item) => item.upcoming + item.completed
+  );
+  const maxMonthlyTotal = Math.max(...monthlyTotals, 1);
+  const peakMonthIndex = monthlyTotals.indexOf(Math.max(...monthlyTotals));
+
+  const years = [
+    ...new Set([
+      new Date().getFullYear(),
+      ...exams
+        .filter((exam) => exam.examDate)
+        .map((exam) => new Date(exam.examDate).getFullYear()),
+    ]),
+  ].sort();
+
+  // Exams by subject
+  const subjectMap = {};
+
+  exams.forEach((exam) => {
+    const name = (exam.subject || "General").trim() || "General";
+
+    if (!subjectMap[name]) {
+      subjectMap[name] = { subject: name, upcoming: 0, completed: 0 };
+    }
+
+    if (exam.status === "completed") {
+      subjectMap[name].completed += 1;
+    } else {
+      subjectMap[name].upcoming += 1;
+    }
+  });
+
+  const subjectStats = Object.values(subjectMap)
+    .map((item) => ({ ...item, total: item.upcoming + item.completed }))
+    .sort((a, b) => b.total - a.total);
+
+  const topSubjects = subjectStats.slice(0, 5);
+  const maxSubjectTotal = Math.max(...topSubjects.map((item) => item.total), 1);
 
   const inputClass =
-    "w-full min-w-0 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
+    "w-full min-w-0 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-primary outline-none transition focus:border-ai focus:ring-2 focus:ring-ai/10";
+
+  const statusStyle = (status) =>
+    status === "completed"
+      ? "bg-success-light text-success"
+      : "bg-ai-light text-ai";
 
   return (
     <div className="w-full min-w-0 space-y-5 sm:space-y-6">
@@ -200,106 +436,423 @@ function Exams() {
           <h1 className="text-2xl font-bold text-text-primary sm:text-3xl">
             Exams
           </h1>
+
           <p className="mt-1.5 text-sm text-text-secondary">
-            Track your upcoming exams and stay prepared.
+            {nextExam
+              ? `Next exam: ${formatShortDate(nextExam.examDate)} · ${
+                  nextExam.subject || nextExam.title
+                }`
+              : "No upcoming exams scheduled. Track your exams and stay prepared."}
           </p>
         </div>
 
         <button
           onClick={openCreateModal}
-          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto"
+          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-ai px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ai sm:w-auto"
         >
           <Plus size={18} />
           Add Exam
         </button>
       </div>
 
-      {/* Statistics */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        {stats.map((item) => (
-          <div
-            key={item.label}
-            className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 text-xs font-medium text-text-secondary sm:text-sm">
-                {item.label}
+      {/* Top cards */}
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
+        {/* Completion */}
+        <div className={`${softCardClass} p-5`}>
+          <p className="text-xs font-medium text-text-secondary">
+            Completion rate
+          </p>
+
+          <div className="mt-3 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-4xl font-semibold tracking-tight text-text-primary">
+                {completionPercent}%
               </p>
-              <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${item.iconStyle}`}
-              >
-                <item.icon size={19} />
-              </div>
+
+              <p className="mt-1 text-sm text-text-secondary">completed</p>
+
+              <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-success-light px-2.5 py-1 text-[11px] font-semibold text-success">
+                <Check size={12} />
+                {completedCount} of {exams.length} exams
+              </span>
             </div>
 
-            <p className="mt-3 text-2xl font-bold text-text-primary sm:mt-4 sm:text-3xl">
-              {item.value}
+            <RingProgress percent={completionPercent} />
+          </div>
+
+          <div className="mt-4 flex items-center gap-3 rounded-xl bg-surface/80 p-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ai text-white">
+              <GraduationCap size={17} />
+            </span>
+
+            <p className="min-w-0 text-xs leading-5 text-text-secondary">
+              {upcomingCount} upcoming exam{upcomingCount !== 1 ? "s" : ""}{" "}
+              still to prepare for.
             </p>
           </div>
-        ))}
-      </div>
-
-      {/* Search and Filter */}
-      <div className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5 md:flex-row md:items-center md:justify-between">
-        <div className="relative w-full min-w-0 md:max-w-sm">
-          <Search
-            size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
-          />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search exam or subject..."
-            className={`${inputClass} pl-10`}
-          />
         </div>
 
-        <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
-          {["all", "upcoming", "completed"].map((item) => (
-            <button
-              key={item}
-              onClick={() => setFilter(item)}
-              className={`rounded-xl px-3 py-2.5 text-xs font-semibold capitalize transition sm:px-4 ${
-                filter === item
-                  ? "bg-primary text-white"
-                  : "border border-border bg-page text-text-secondary hover:bg-primary-light hover:text-primary"
-              }`}
-            >
-              {item}
-            </button>
-          ))}
+        {/* Upcoming exams */}
+        <div className={`${softCardClass} p-5`}>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-xs font-medium text-text-secondary">
+              Upcoming exams
+            </p>
+
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ai-light text-ai">
+              <CalendarDays size={16} />
+            </span>
+          </div>
+
+          <div className="mt-3 flex items-end gap-2">
+            <p className="text-4xl font-semibold tracking-tight text-text-primary">
+              {upcomingCount}
+            </p>
+
+            <span className="mb-1.5 text-xs font-semibold text-success">
+              +{upcomingThisMonth} this month
+            </span>
+          </div>
+
+          <div className="mt-5 flex h-16 items-end justify-between gap-1">
+            {weekBars.map((count, index) => (
+              <span
+                key={index}
+                className="w-1.5 rounded-full"
+                style={{
+                  height: `${count > 0 ? 25 + (count / maxWeek) * 75 : 14}%`,
+                  backgroundColor: count > 0 ? "#087E78" : "#D9F2EE",
+                }}
+              />
+            ))}
+          </div>
+
+          <p className="mt-2 text-[11px] text-text-secondary">
+            Exams scheduled over the next 16 weeks
+          </p>
+        </div>
+
+        {/* Total exams */}
+        <div className={`${softCardClass} p-5`}>
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-xs font-medium text-text-secondary">
+              Total exams
+            </p>
+
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-info-light text-info">
+              <BookOpen size={16} />
+            </span>
+          </div>
+
+          <div className="mt-3 flex items-end gap-2">
+            <p className="text-4xl font-semibold tracking-tight text-text-primary">
+              {exams.length}
+            </p>
+
+            <span className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-ai">
+              <Layers size={12} />
+              {subjectStats.length} subject
+              {subjectStats.length !== 1 ? "s" : ""}
+            </span>
+          </div>
+
+          <div className="mt-5 flex h-16 items-end justify-between gap-1.5">
+            {monthlyTotals.map((total, index) => (
+              <span
+                key={index}
+                className="w-2 rounded-full"
+                style={{
+                  height: `${
+                    total > 0 ? 25 + (total / maxMonthlyTotal) * 75 : 14
+                  }%`,
+                  backgroundColor:
+                    total > 0 && index === peakMonthIndex
+                      ? "#075E59"
+                      : total > 0
+                      ? "#14B8A6"
+                      : "#D9F2EE",
+                }}
+              />
+            ))}
+          </div>
+
+          <p className="mt-2 text-[11px] text-text-secondary">
+            Exams per month in {chartYear}
+          </p>
         </div>
       </div>
 
-      {/* Exam List */}
-      <section className="min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-sm sm:p-5">
-        <div className="mb-5 flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="font-bold text-text-primary">
-              Exam Schedule
-            </h2>
+      {/* Charts */}
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[1.2fr_1fr]">
+        {/* Exam timeline */}
+        <section className={`${cardClass} p-5`}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-text-primary">Exam Timeline</h2>
+              <p className="mt-1 text-xs text-text-secondary">
+                Exams scheduled each month
+              </p>
+            </div>
+
+            <div className="relative">
+              <select
+                value={chartYear}
+                onChange={(e) => setChartYear(Number(e.target.value))}
+                className="appearance-none rounded-lg border border-border bg-surface py-2 pl-3 pr-8 text-xs font-semibold text-text-primary outline-none focus:border-ai"
+              >
+                {years.map((year) => (
+                  <option key={year} value={year}>
+                    {year}
+                  </option>
+                ))}
+              </select>
+
+              <ChevronDown
+                size={13}
+                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-text-secondary"
+              />
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-text-secondary">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full border-2 border-ai bg-surface" />
+              Upcoming exams
+            </span>
+
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-teal-200" />
+              Completed exams
+            </span>
+          </div>
+
+          <div className="mt-3 h-56 w-full min-w-0 sm:h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart
+                data={timelineData}
+                margin={{ top: 10, right: 8, left: -22, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient id="examArea" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#087E78" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="#087E78" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="#94A3B8"
+                  opacity={0.2}
+                />
+
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: "#94A3B8", fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fill: "#94A3B8", fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+
+                <Tooltip
+                  cursor={false}
+                  content={pillTooltip(
+                    (row) =>
+                      `${row.label}: ${row.upcoming} upcoming · ${row.completed} completed`
+                  )}
+                />
+
+                <Bar
+                  dataKey="completed"
+                  fill="#CCFBF1"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={22}
+                />
+
+                <Area
+                  type="monotone"
+                  dataKey="upcoming"
+                  stroke="#087E78"
+                  strokeWidth={2.5}
+                  fill="url(#examArea)"
+                  dot={{
+                    r: 3,
+                    fill: "#FFFFFF",
+                    stroke: "#087E78",
+                    strokeWidth: 2,
+                  }}
+                  activeDot={{ r: 5 }}
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        {/* Exams by subject */}
+        <section className={`${cardClass} p-5`}>
+          <div>
+            <h2 className="font-bold text-text-primary">Exams by Subject</h2>
             <p className="mt-1 text-xs text-text-secondary">
-              {filteredExams.length} exam
-              {filteredExams.length !== 1 ? "s" : ""} found
+              Your top subjects by number of exams
             </p>
           </div>
 
-          <button
-            onClick={loadExams}
-            disabled={loading}
-            className="shrink-0 rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-page hover:text-primary disabled:opacity-50"
-            title="Refresh exams"
-          >
-            <RefreshCw
-              size={17}
-              className={loading ? "animate-spin" : ""}
-            />
-          </button>
+          <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-text-secondary">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-ai" />
+              Upcoming
+            </span>
+
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-teal-400" />
+              Completed
+            </span>
+          </div>
+
+          {topSubjects.length === 0 ? (
+            <div className="flex h-52 flex-col items-center justify-center text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ai-light text-ai">
+                <BookOpen size={22} />
+              </div>
+
+              <p className="mt-3 text-sm text-text-secondary">
+                Add exams to see subject statistics.
+              </p>
+            </div>
+          ) : (
+            <div className="mt-5 space-y-5">
+              {topSubjects.map((item) => (
+                <div
+                  key={item.subject}
+                  className="flex min-w-0 items-center gap-3"
+                >
+                  <span
+                    className="w-20 shrink-0 truncate text-xs font-medium text-text-primary sm:w-24"
+                    title={item.subject}
+                  >
+                    {item.subject}
+                  </span>
+
+                  <div className="h-4 min-w-0 flex-1 rounded-full bg-page">
+                    <div
+                      className="flex h-full gap-1 transition-all duration-500"
+                      style={{
+                        width: `${(item.total / maxSubjectTotal) * 100}%`,
+                      }}
+                    >
+                      {item.upcoming > 0 && (
+                        <span
+                          className="h-full rounded-full bg-ai"
+                          style={{
+                            flexGrow: item.upcoming,
+                            flexBasis: 0,
+                          }}
+                        />
+                      )}
+
+                      {item.completed > 0 && (
+                        <span
+                          className="h-full rounded-full bg-teal-400"
+                          style={{
+                            flexGrow: item.completed,
+                            flexBasis: 0,
+                          }}
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  <span className="w-6 shrink-0 text-right text-xs font-semibold text-text-primary">
+                    {item.total}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* Browse exams */}
+      <section className={`${cardClass} overflow-hidden`}>
+        <div className="flex min-w-0 flex-col gap-4 border-b border-border p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="font-bold text-text-primary">Browse Exams</h2>
+              <p className="mt-1 text-xs text-text-secondary">
+                {filteredExams.length} exam
+                {filteredExams.length !== 1 ? "s" : ""} found
+              </p>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {selectedIds.length > 0 && (
+                <button
+                  onClick={markSelectedCompleted}
+                  disabled={bulkSaving}
+                  className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs font-semibold text-text-primary shadow-sm transition hover:bg-success-light hover:text-success disabled:opacity-50"
+                >
+                  <Check size={15} />
+                  {bulkSaving
+                    ? "Updating..."
+                    : `Mark completed (${selectedIds.length})`}
+                </button>
+              )}
+
+              <button
+                onClick={loadExams}
+                disabled={loading}
+                className="rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-page hover:text-ai disabled:opacity-50"
+                title="Refresh exams"
+              >
+                <RefreshCw
+                  size={17}
+                  className={loading ? "animate-spin" : ""}
+                />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="relative w-full min-w-0 md:max-w-sm">
+              <Search
+                size={18}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
+              />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search exam or subject..."
+                className={`${inputClass} pl-10`}
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+              {["all", "upcoming", "completed"].map((item) => (
+                <button
+                  key={item}
+                  onClick={() => setFilter(item)}
+                  className={`rounded-xl px-3 py-2.5 text-xs font-semibold capitalize transition sm:px-4 ${
+                    filter === item
+                      ? "bg-ai text-white"
+                      : "border border-border bg-page text-text-secondary hover:bg-ai-light hover:text-ai"
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {loading ? (
           <div className="flex justify-center py-14">
-            <div className="h-9 w-9 animate-spin rounded-full border-4 border-border border-t-primary" />
+            <div className="h-9 w-9 animate-spin rounded-full border-4 border-border border-t-ai" />
           </div>
         ) : error ? (
           <div className="py-10 text-center">
@@ -312,14 +865,14 @@ function Exams() {
             </p>
             <button
               onClick={loadExams}
-              className="mt-3 text-sm font-semibold text-primary hover:underline"
+              className="mt-3 text-sm font-semibold text-ai hover:underline"
             >
               Try again
             </button>
           </div>
         ) : filteredExams.length === 0 ? (
           <div className="py-12 text-center sm:py-14">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-light text-primary">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-ai-light text-ai">
               <CalendarDays size={27} />
             </div>
 
@@ -336,136 +889,280 @@ function Exams() {
             {!search && filter === "all" && (
               <button
                 onClick={openCreateModal}
-                className="mt-5 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover"
+                className="mt-5 rounded-xl bg-ai px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
               >
                 Add Your First Exam
               </button>
             )}
           </div>
         ) : (
-          <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-2">
-            {filteredExams.map((exam) => (
-              <div
-                key={exam._id}
-                className="min-w-0 rounded-xl border border-border p-4 transition hover:border-primary/40 sm:p-5"
-              >
-                {/* Exam heading */}
-                <div className="flex min-w-0 items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-primary-light text-primary">
-                      <span className="text-[10px] font-semibold uppercase">
-                        {exam.examDate
-                          ? new Date(exam.examDate).toLocaleDateString(
-                              "en-US",
-                              { month: "short" }
-                            )
-                          : "--"}
-                      </span>
-                      <span className="text-lg font-bold">
-                        {exam.examDate
-                          ? new Date(exam.examDate).getDate()
-                          : "--"}
-                      </span>
+          <>
+            {/* Desktop table */}
+            <div className="hidden min-w-0 overflow-x-auto md:block">
+              <table className="w-full min-w-[860px] text-left">
+                <thead>
+                  <tr className="border-b border-border bg-page/60">
+                    <th className="w-12 px-4 py-3">
+                      <input
+                        type="checkbox"
+                        checked={allSelected}
+                        onChange={toggleSelectAll}
+                        aria-label="Select all exams"
+                        className="h-4 w-4 cursor-pointer rounded accent-[#087E78]"
+                      />
+                    </th>
+
+                    <th className="px-3 py-3 text-xs font-semibold text-text-secondary">
+                      Exam
+                    </th>
+                    <th className="px-3 py-3 text-xs font-semibold text-text-secondary">
+                      Date
+                    </th>
+                    <th className="px-3 py-3 text-xs font-semibold text-text-secondary">
+                      Time
+                    </th>
+                    <th className="px-3 py-3 text-xs font-semibold text-text-secondary">
+                      Location
+                    </th>
+                    <th className="px-3 py-3 text-xs font-semibold text-text-secondary">
+                      Status
+                    </th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-text-secondary">
+                      Action
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-border">
+                  {filteredExams.map((exam) => (
+                    <tr
+                      key={exam._id}
+                      className={`transition hover:bg-page/60 ${
+                        selectedIds.includes(exam._id) ? "bg-ai-light/30" : ""
+                      }`}
+                    >
+                      <td className="px-4 py-3.5">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(exam._id)}
+                          onChange={() => toggleSelect(exam._id)}
+                          aria-label={`Select ${exam.title}`}
+                          className="h-4 w-4 cursor-pointer rounded accent-[#087E78]"
+                        />
+                      </td>
+
+                      <td className="px-3 py-3.5">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-full bg-ai-light text-ai">
+                            <span className="text-[9px] font-semibold uppercase leading-none">
+                              {exam.examDate
+                                ? new Date(exam.examDate).toLocaleDateString(
+                                    "en-US",
+                                    { month: "short" }
+                                  )
+                                : "--"}
+                            </span>
+                            <span className="text-base font-bold leading-tight">
+                              {exam.examDate
+                                ? new Date(exam.examDate).getDate()
+                                : "--"}
+                            </span>
+                          </div>
+
+                          <div className="min-w-0">
+                            <p className="max-w-[220px] truncate text-sm font-semibold text-text-primary">
+                              {exam.title}
+                            </p>
+                            <p className="mt-0.5 max-w-[220px] truncate text-xs font-medium text-ai">
+                              {exam.subject}
+                            </p>
+                            {exam.description && (
+                              <p className="mt-0.5 max-w-[220px] truncate text-[11px] text-text-secondary">
+                                {exam.description}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-3 py-3.5">
+                        <span className="whitespace-nowrap rounded-lg border border-ai/20 bg-ai-light px-2.5 py-1 text-xs font-semibold text-ai">
+                          {formatShortDate(exam.examDate)}
+                        </span>
+                      </td>
+
+                      <td className="px-3 py-3.5">
+                        <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-text-secondary">
+                          <Clock size={13} className="shrink-0" />
+                          {formatTime(exam)}
+                        </span>
+                      </td>
+
+                      <td className="px-3 py-3.5">
+                        {exam.location ? (
+                          <span className="flex max-w-[160px] items-center gap-1.5 text-xs text-text-secondary">
+                            <MapPin size={13} className="shrink-0" />
+                            <span className="truncate">{exam.location}</span>
+                          </span>
+                        ) : (
+                          <span className="text-xs text-text-secondary">
+                            --
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="px-3 py-3.5">
+                        <select
+                          value={exam.status || "upcoming"}
+                          onChange={(e) =>
+                            updateStatus(exam, e.target.value)
+                          }
+                          className={`cursor-pointer rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold capitalize outline-none transition focus:border-ai ${statusStyle(
+                            exam.status || "upcoming"
+                          )}`}
+                        >
+                          <option value="upcoming">Upcoming</option>
+                          <option value="completed">Completed</option>
+                        </select>
+                      </td>
+
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => setDeleteExam(exam)}
+                            className="rounded-lg border border-border p-2 text-text-secondary transition hover:bg-danger-light hover:text-danger"
+                            title="Delete exam"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+
+                          <button
+                            onClick={() => openEditModal(exam)}
+                            className="rounded-lg border border-border p-2 text-text-secondary transition hover:bg-ai-light hover:text-ai"
+                            title="Edit exam"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile cards */}
+            <div className="grid min-w-0 grid-cols-1 gap-3 p-4 md:hidden">
+              {filteredExams.map((exam) => (
+                <div
+                  key={exam._id}
+                  className="min-w-0 rounded-xl border border-border p-4"
+                >
+                  <div className="flex min-w-0 items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-full bg-ai-light text-ai">
+                        <span className="text-[10px] font-semibold uppercase">
+                          {exam.examDate
+                            ? new Date(exam.examDate).toLocaleDateString(
+                                "en-US",
+                                { month: "short" }
+                              )
+                            : "--"}
+                        </span>
+                        <span className="text-lg font-bold leading-tight">
+                          {exam.examDate
+                            ? new Date(exam.examDate).getDate()
+                            : "--"}
+                        </span>
+                      </div>
+
+                      <div className="min-w-0">
+                        <h3 className="break-words font-bold text-text-primary">
+                          {exam.title}
+                        </h3>
+                        <p className="mt-1 break-words text-sm font-medium text-ai">
+                          {exam.subject}
+                        </p>
+                      </div>
                     </div>
 
-                    <div className="min-w-0">
-                      <h3 className="break-words font-bold text-text-primary">
-                        {exam.title}
-                      </h3>
-                      <p className="mt-1 break-words text-sm font-medium text-primary">
-                        {exam.subject}
-                      </p>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize sm:px-3 sm:text-xs ${
-                      exam.status === "completed"
-                        ? "bg-success-light text-success"
-                        : "bg-info-light text-info"
-                    }`}
-                  >
-                    {exam.status || "upcoming"}
-                  </span>
-                </div>
-
-                {/* Exam details */}
-                <div className="mt-5 min-w-0 space-y-3 border-t border-border pt-4">
-                  <p className="flex min-w-0 items-start gap-2 text-xs text-text-secondary sm:text-sm">
-                    <CalendarDays
-                      size={15}
-                      className="mt-0.5 shrink-0"
-                    />
-                    <span className="break-words">
-                      {formatDate(exam.examDate)}
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold capitalize ${statusStyle(
+                        exam.status || "upcoming"
+                      )}`}
+                    >
+                      {exam.status || "upcoming"}
                     </span>
-                  </p>
+                  </div>
 
-                  {(exam.startTime || exam.endTime) && (
-                    <p className="flex min-w-0 items-start gap-2 text-xs text-text-secondary sm:text-sm">
-                      <Clock
+                  <div className="mt-4 min-w-0 space-y-2.5 border-t border-border pt-3">
+                    <p className="flex min-w-0 items-start gap-2 text-xs text-text-secondary">
+                      <CalendarDays
                         size={15}
                         className="mt-0.5 shrink-0"
                       />
                       <span className="break-words">
-                        {exam.startTime || "--"} - {exam.endTime || "--"}
+                        {formatDate(exam.examDate)}
                       </span>
                     </p>
-                  )}
 
-                  {exam.location && (
-                    <p className="flex min-w-0 items-start gap-2 text-xs text-text-secondary sm:text-sm">
-                      <MapPin
-                        size={15}
-                        className="mt-0.5 shrink-0"
-                      />
-                      <span className="break-words">
-                        {exam.location}
-                      </span>
-                    </p>
-                  )}
+                    {(exam.startTime || exam.endTime) && (
+                      <p className="flex min-w-0 items-start gap-2 text-xs text-text-secondary">
+                        <Clock size={15} className="mt-0.5 shrink-0" />
+                        <span className="break-words">
+                          {exam.startTime || "--"} - {exam.endTime || "--"}
+                        </span>
+                      </p>
+                    )}
 
-                  {exam.description && (
-                    <p className="break-words pt-1 text-xs leading-5 text-text-secondary sm:text-sm">
-                      {exam.description}
-                    </p>
-                  )}
-                </div>
+                    {exam.location && (
+                      <p className="flex min-w-0 items-start gap-2 text-xs text-text-secondary">
+                        <MapPin size={15} className="mt-0.5 shrink-0" />
+                        <span className="break-words">{exam.location}</span>
+                      </p>
+                    )}
 
-                {/* Actions */}
-                <div className="mt-5 flex min-w-0 flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
-                  <select
-                    value={exam.status || "upcoming"}
-                    onChange={(e) =>
-                      updateStatus(exam, e.target.value)
-                    }
-                    className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-xs text-text-primary outline-none transition focus:border-primary sm:w-auto"
-                  >
-                    <option value="upcoming">Upcoming</option>
-                    <option value="completed">Completed</option>
-                  </select>
+                    {exam.description && (
+                      <p className="break-words pt-1 text-xs leading-5 text-text-secondary">
+                        {exam.description}
+                      </p>
+                    )}
+                  </div>
 
-                  <div className="flex items-center gap-2 self-end sm:self-auto">
-                    <button
-                      onClick={() => openEditModal(exam)}
-                      className="rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-info-light hover:text-info"
-                      title="Edit exam"
+                  <div className="mt-4 flex min-w-0 flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
+                    <select
+                      value={exam.status || "upcoming"}
+                      onChange={(e) =>
+                        updateStatus(exam, e.target.value)
+                      }
+                      className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-xs text-text-primary outline-none transition focus:border-ai sm:w-auto"
                     >
-                      <Pencil size={16} />
-                    </button>
+                      <option value="upcoming">Upcoming</option>
+                      <option value="completed">Completed</option>
+                    </select>
 
-                    <button
-                      onClick={() => setDeleteExam(exam)}
-                      className="rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-danger-light hover:text-danger"
-                      title="Delete exam"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    <div className="flex items-center gap-2 self-end sm:self-auto">
+                      <button
+                        onClick={() => openEditModal(exam)}
+                        className="rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-ai-light hover:text-ai"
+                        title="Edit exam"
+                      >
+                        <Pencil size={16} />
+                      </button>
+
+                      <button
+                        onClick={() => setDeleteExam(exam)}
+                        className="rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-danger-light hover:text-danger"
+                        title="Delete exam"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          </>
         )}
       </section>
 
@@ -614,7 +1311,7 @@ function Exams() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                  className="w-full rounded-xl bg-ai px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 >
                   {saving
                     ? "Saving..."

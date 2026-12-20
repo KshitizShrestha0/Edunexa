@@ -452,7 +452,7 @@ function Dashboard() {
           <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary-light px-3 py-1.5">
             <GraduationCap size={15} className="text-primary" />
             <span className="text-xs font-semibold text-primary">
-              Edunexa Campus Portal
+              Edunexa   Portal
             </span>
           </div>
 
@@ -1083,7 +1083,7 @@ function Dashboard() {
       <div className="flex min-w-0 flex-col items-start justify-between gap-3 pt-2 sm:flex-row sm:items-center">
         <div className="flex items-center gap-2 text-xs text-text-secondary">
           <GraduationCap size={16} className="text-primary" />
-          Edunexa Campus Portal
+          Edunexa  Portal
         </div>
 
         <button
