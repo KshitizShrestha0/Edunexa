@@ -179,12 +179,12 @@ const markdownComponents = {
   ),
 };
 
-// Background gradients (cream -> lime -> deep green, like the reference)
+// Edunexa teal theme backgrounds
 const heroBackground =
-  "radial-gradient(ellipse 95% 38% at 50% 40%, rgba(190,226,32,0.95) 0%, rgba(190,226,32,0) 72%), linear-gradient(to bottom, #F5F6E8 0%, #F1F5D8 24%, #D7EA55 37%, #8FBF22 47%, #23825B 59%, #0D4B39 74%, #06231B 100%)";
+  "radial-gradient(ellipse 95% 40% at 50% 35%, rgba(8,126,120,0.13) 0%, rgba(8,126,120,0) 72%), linear-gradient(to bottom, #F8FCFB 0%, #EFF8F6 48%, #DCEFEB 100%)";
 
 const chatBackground =
-  "radial-gradient(ellipse 90% 30% at 50% 0%, rgba(190,226,32,0.55) 0%, rgba(190,226,32,0) 75%), linear-gradient(to bottom, #1F5A3F 0%, #0D4B39 35%, #082B21 70%, #051B15 100%)";
+  "radial-gradient(ellipse 90% 35% at 50% 0%, rgba(20,184,166,0.16) 0%, rgba(20,184,166,0) 75%), linear-gradient(to bottom, #0B3D3A 0%, #092F2D 55%, #082725 100%)";
 
 function AI() {
   const [conversations, setConversations] = useState([]);
@@ -375,9 +375,9 @@ function AI() {
   ];
 
   return (
-    <div className="relative flex h-[calc(100dvh-9rem)] min-h-[560px] w-full min-w-0 flex-col overflow-hidden rounded-3xl border border-white/20 bg-[#051B15] shadow-[0_20px_60px_rgba(5,27,21,0.35)]">
+    <div className="relative flex h-[calc(100dvh-9rem)] min-h-[560px] w-full min-w-0 flex-col overflow-hidden rounded-3xl border border-white/20 bg-[#082725] shadow-[0_20px_60px_rgba(5,27,21,0.35)]">
 
-      {/* Background layers (cross-fade between home and chat) */}
+      {/* Background layers */}
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${
@@ -406,13 +406,13 @@ function AI() {
       {/* History drawer */}
       <aside
         aria-hidden={!historyOpen}
-        className={`absolute inset-y-0 left-0 z-30 flex w-[min(20rem,88%)] flex-col border-r border-white/10 bg-[#07261d]/95 text-emerald-50 shadow-2xl backdrop-blur-xl transition-transform duration-300 ${
+        className={`absolute inset-y-0 left-0 z-30 flex w-[min(20rem,88%)] flex-col border-r border-white/10 bg-[#073b37]/95 text-emerald-50 shadow-2xl backdrop-blur-xl transition-transform duration-300 ${
           historyOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div className="flex items-center justify-between border-b border-white/10 p-4 sm:p-5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime-300 text-emerald-950">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#087e78] text-white">
               <Bot size={22} />
             </div>
 
@@ -439,7 +439,7 @@ function AI() {
           <button
             onClick={handleNewChat}
             disabled={loading || deleting}
-            className="flex w-full items-center justify-center gap-2 rounded-full bg-lime-300 px-4 py-3 text-sm font-bold text-emerald-950 transition hover:bg-lime-200 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-[#087e78] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#0f938a] disabled:opacity-50"
           >
             <Plus size={18} />
             New Chat
@@ -456,7 +456,7 @@ function AI() {
           {historyLoading ? (
             <div className="flex justify-center py-8">
               <LoaderCircle
-                className="animate-spin text-lime-300"
+                className="animate-spin text-[#5eead4]"
                 size={22}
               />
             </div>
@@ -470,7 +470,7 @@ function AI() {
                 key={conversation._id}
                 className={`group flex min-w-0 items-center gap-2 rounded-2xl px-3 py-3 transition ${
                   activeId === conversation._id
-                    ? "bg-white/10 text-lime-300"
+                    ? "bg-white/10 text-[#5eead4]"
                     : "text-emerald-50/80 hover:bg-white/5"
                 }`}
               >
@@ -508,7 +508,7 @@ function AI() {
           <div className="flex items-center gap-3 rounded-2xl bg-white/5 p-3">
             <GraduationCap
               size={22}
-              className="shrink-0 text-lime-300"
+              className="shrink-0 text-[#5eead4]"
             />
 
             <div className="min-w-0">
@@ -523,14 +523,14 @@ function AI() {
         </div>
       </aside>
 
-      {/* Top bar: logo, pill navigation, status */}
+      {/* Top bar */}
       <header className="relative z-10 flex shrink-0 items-center justify-between gap-2 px-4 py-4 sm:px-8 sm:py-5">
         <div
           className={`text-xl font-black tracking-tight transition-colors duration-700 sm:text-2xl ${
-            hasChat ? "text-lime-300" : "text-[#1d3a0e]"
+            hasChat ? "text-[#5eead4]" : "text-[#075e59]"
           }`}
         >
-          Edunexa
+          Edunexa Portal
         </div>
 
         <nav className="flex items-center gap-1 rounded-full bg-white/95 p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.18)] backdrop-blur">
@@ -538,7 +538,7 @@ function AI() {
             type="button"
             onClick={handleNewChat}
             disabled={loading || deleting}
-            className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-gray-800 transition hover:bg-gray-100 disabled:opacity-50 sm:px-4"
+            className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-gray-800 transition hover:bg-[#e6f4f1] disabled:opacity-50 sm:px-4"
           >
             <Plus size={14} />
             New Chat
@@ -547,7 +547,7 @@ function AI() {
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}
-            className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-gray-800 transition hover:bg-gray-100 sm:px-4"
+            className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-gray-800 transition hover:bg-[#e6f4f1] sm:px-4"
           >
             <HistoryIcon size={14} />
             History
@@ -555,32 +555,30 @@ function AI() {
         </nav>
 
         <div className="flex items-center gap-2 rounded-full bg-black py-1 pl-1 pr-1 text-white sm:pr-4">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-black">
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#087e78]">
             <Sparkles size={14} />
           </span>
           <span className="hidden text-[11px] font-semibold sm:inline">
-            AI Assistant
+           student Assistant AI
           </span>
-          <span className="mr-1 h-2 w-2 rounded-full bg-lime-400 sm:mr-0" />
+          <span className="mr-1 h-2 w-2 rounded-full bg-[#14b8a6] sm:mr-0" />
         </div>
       </header>
 
       {/* Main area */}
       <div className="relative z-10 min-h-0 flex-1 overflow-y-auto px-3 sm:px-8">
         {!hasChat ? (
-          /* Home / empty state */
           <div className="flex min-h-full flex-col items-center justify-center text-center">
-            <h1 className="select-none bg-gradient-to-b from-[#09140b] via-[#3f5b10] to-[#9bc41f]/20 bg-clip-text pb-2 text-[clamp(3.5rem,14vw,9.5rem)] font-black leading-[0.9] tracking-tighter text-transparent">
+            <h1 className="select-none bg-gradient-to-b from-[#064e49] via-[#087e78] to-[#14b8a6]/30 bg-clip-text pb-2 text-[clamp(3.5rem,14vw,9.5rem)] font-black leading-[0.9] tracking-tighter text-transparent">
               Edunexa
             </h1>
 
-            <p className="mt-1 flex items-center gap-1.5 rounded-full bg-white/60 px-3.5 py-1.5 text-xs font-semibold text-emerald-900 backdrop-blur">
+            <p className="mt-1 flex items-center gap-1.5 rounded-full bg-white/60 px-3.5 py-1.5 text-xs font-semibold text-[#075e59] backdrop-blur">
               <Sparkles size={13} />
               Student Assistant AI
             </p>
           </div>
         ) : (
-          /* Conversation */
           <div className="mx-auto max-w-3xl space-y-6 py-4 sm:space-y-7">
             {messages.map((message, index) => (
               <div
@@ -594,8 +592,8 @@ function AI() {
                 <div
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9 ${
                     message.role === "assistant"
-                      ? "bg-lime-300 text-emerald-950"
-                      : "bg-white/90 text-emerald-900"
+                      ? "bg-[#087e78] text-white"
+                      : "bg-white/90 text-[#075e59]"
                   }`}
                 >
                   {message.role === "assistant" ? (
@@ -608,8 +606,8 @@ function AI() {
                 <div
                   className={`min-w-0 max-w-[88%] rounded-3xl px-4 py-3 text-sm leading-7 shadow-lg sm:max-w-[80%] ${
                     message.role === "user"
-                      ? "rounded-tr-md bg-lime-300 font-medium text-emerald-950"
-                      : "rounded-tl-md bg-[#F6F8EA] text-gray-700"
+                      ? "rounded-tr-md bg-[#087e78] font-medium text-white"
+                      : "rounded-tl-md bg-[#F2F8F7] text-gray-700"
                   }`}
                 >
                   {message.role === "assistant" ? (
@@ -632,11 +630,11 @@ function AI() {
 
             {loading && (
               <div className="flex gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime-300 text-emerald-950 sm:h-9 sm:w-9">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#087e78] text-white sm:h-9 sm:w-9">
                   <Bot size={19} />
                 </div>
 
-                <div className="flex items-center gap-2 rounded-3xl rounded-tl-md bg-[#F6F8EA] px-4 py-3 text-sm text-gray-500 shadow-lg">
+                <div className="flex items-center gap-2 rounded-3xl rounded-tl-md bg-[#F2F8F7] px-4 py-3 text-sm text-gray-500 shadow-lg">
                   <LoaderCircle
                     size={17}
                     className="animate-spin text-[#087e78]"
@@ -683,7 +681,7 @@ function AI() {
             hasChat ? "max-w-3xl" : "max-w-2xl"
           }`}
         >
-          <div className="rounded-[28px] border-[5px] border-emerald-700/80 bg-gradient-to-br from-[#04221a] via-[#0a3a2c] to-[#0e4a38] p-3 shadow-[0_20px_50px_rgba(0,0,0,0.35)] transition focus-within:border-lime-400/80">
+          <div className="rounded-[28px] border-[5px] border-[#087e78]/80 bg-gradient-to-br from-[#063d39] via-[#075e59] to-[#087e78] p-3 shadow-[0_20px_50px_rgba(0,0,0,0.35)] transition focus-within:border-[#5eead4]/80">
             <textarea
               ref={textareaRef}
               value={input}
@@ -697,7 +695,7 @@ function AI() {
               rows={hasChat ? 2 : 3}
               maxLength={2000}
               disabled={loading}
-              className="max-h-40 min-h-[56px] w-full resize-none bg-transparent px-2 py-1 text-sm text-emerald-50 outline-none placeholder:text-emerald-100/70 disabled:opacity-60"
+              className="max-h-40 min-h-[56px] w-full resize-none bg-transparent px-2 py-1 text-sm text-white outline-none placeholder:text-teal-100/70 disabled:opacity-60"
             />
 
             <div className="mt-2 flex items-center justify-between">
@@ -709,7 +707,7 @@ function AI() {
                 type="submit"
                 disabled={!input.trim() || loading}
                 aria-label="Send message"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-950 transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:bg-emerald-100/20 disabled:text-emerald-100/40"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#d9f2ee] text-[#075e59] transition hover:bg-[#5eead4] disabled:cursor-not-allowed disabled:bg-emerald-100/20 disabled:text-emerald-100/40"
               >
                 {loading ? (
                   <LoaderCircle
@@ -734,7 +732,7 @@ function AI() {
                     setInput(suggestion);
                     textareaRef.current?.focus();
                   }}
-                  className="rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-medium text-emerald-50 backdrop-blur transition hover:border-lime-300/60 hover:bg-white/20 hover:text-lime-200"
+                  className="rounded-full border border-white/15 bg-white/90 px-3.5 py-2 text-xs font-medium text-black backdrop-blur transition hover:border-[#087e78]/60 hover:bg-white hover:text-[#087e78]"
                 >
                   {suggestion}
                 </button>
