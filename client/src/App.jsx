@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
@@ -37,7 +38,8 @@ import Exams from "./pages/Exams";
 import Assignments from "./pages/Assignments";
 import Notes from "./pages/Notes";
 import Community from "./pages/Community";
-import Expenses from "./pages/Expenses";
+import Fees from "./pages/Fees";
+import AdminFees from "./pages/AdminFees";
 import Profile from "./pages/Profile";
 import AI from "./pages/AI";
 import Login from "./pages/Login";
@@ -61,7 +63,7 @@ const studentNavigation = [
   { name: "Assignments", path: "/assignments", icon: BookOpen },
   { name: "Community", path: "/community", icon: Users },
   { name: "Student Assistant", path: "/ai", icon: Bot },
-  { name: "Expenses", path: "/expenses", icon: Wallet },
+  { name: "Fees", path: "/fees", icon: Wallet },
 ];
 
 const teacherNavigation = [
@@ -79,6 +81,11 @@ const adminNavigation = [
     name: "User Management",
     path: "/admin#user-management",
     icon: ShieldCheck,
+  },
+  {
+    name: "Fees Management",
+    path: "/admin/fees",
+    icon: Wallet,
   },
 ];
 
@@ -110,6 +117,10 @@ function App() {
   const mobileMoreNavigation = navigation.slice(4);
 
   const isNavigationActive = (path) => {
+    if (path === "/admin/fees") {
+      return pathname === "/admin/fees";
+    }
+
     const [itemPath, itemHash] = path.split("#");
 
     if (role === "admin") {
@@ -117,6 +128,11 @@ function App() {
     }
 
     return pathname === itemPath;
+  };
+
+  const handleNavigation = (path) => {
+    navigate(path);
+    setMobileMoreOpen(false);
   };
 
   const handleLogout = async () => {
@@ -197,12 +213,11 @@ function App() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen overflow-x-hidden bg-page text-text-primary">
-        {/* Desktop Sidebar */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden h-screen w-64 flex-col overflow-y-auto border-r border-border bg-surface px-5 py-6 lg:flex">
           <img
             src={logo}
             alt="Edunexa Logo"
-            className="mx-auto mb-9 block h-30 w-220 max-w-full object-contain"
+            className="mx-auto mb-9 block h-12 w-auto max-w-[190px] object-contain"
           />
 
           <p className="mb-4 px-3 text-xs font-bold uppercase tracking-widest text-text-secondary">
@@ -276,7 +291,7 @@ function App() {
 
             <p className="mt-1 text-xs leading-5 text-white/80">
               {role === "admin"
-                ? "Manage accounts, users and approvals."
+                ? "Manage accounts, users, fees and approvals."
                 : role === "teacher"
                   ? "Manage assignments and review submissions."
                   : "Stay consistent and reach your academic goals."}
@@ -295,16 +310,13 @@ function App() {
               ) : (
                 <LogOut size={19} />
               )}
-
               <span>{loggingOut ? "Logging out..." : "Logout"}</span>
             </button>
           </div>
         </aside>
 
-        {/* Main Content */}
         <main className="min-h-screen min-w-0 lg:pl-64">
           <header className="fixed top-0 right-0 left-0 z-40 flex h-16 items-center justify-between border-b border-border/40 bg-white/85 px-4 shadow-sm backdrop-blur-lg sm:h-20 sm:px-6 lg:left-64 lg:px-8 xl:px-10">
-            {/* Mobile Logo */}
             <div className="flex items-center gap-2">
               <img
                 src={logo}
@@ -326,7 +338,6 @@ function App() {
                     className="relative rounded-xl p-2.5 text-text-secondary transition-all duration-200 hover:bg-primary-light hover:text-primary"
                   >
                     <Bell size={21} />
-
                     {unreadCount > 0 && (
                       <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">
                         {unreadCount > 99 ? "99+" : unreadCount}
@@ -370,133 +381,42 @@ function App() {
                 }
               />
 
-              <Route
-                path="/timetable"
-                element={
-                  <ProtectedRoute allowedRoles={["student"]}>
-                    <Timetable />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/timetable" element={<ProtectedRoute allowedRoles={["student"]}><Timetable /></ProtectedRoute>} />
+              <Route path="/tasks" element={<ProtectedRoute allowedRoles={["student"]}><Tasks /></ProtectedRoute>} />
+              <Route path="/exams" element={<ProtectedRoute allowedRoles={["student"]}><Exams /></ProtectedRoute>} />
+              <Route path="/assignments" element={<ProtectedRoute allowedRoles={["student"]}><Assignments /></ProtectedRoute>} />
+              <Route path="/notes" element={<ProtectedRoute allowedRoles={["student"]}><Notes /></ProtectedRoute>} />
+              <Route path="/community" element={<ProtectedRoute allowedRoles={["student"]}><Community /></ProtectedRoute>} />
+              <Route path="/ai" element={<ProtectedRoute allowedRoles={["student"]}><AI /></ProtectedRoute>} />
 
+              {/* Student Fees */}
               <Route
-                path="/tasks"
+                path="/fees"
                 element={
                   <ProtectedRoute allowedRoles={["student"]}>
-                    <Tasks />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/exams"
-                element={
-                  <ProtectedRoute allowedRoles={["student"]}>
-                    <Exams />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/assignments"
-                element={
-                  <ProtectedRoute allowedRoles={["student"]}>
-                    <Assignments />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/notes"
-                element={
-                  <ProtectedRoute allowedRoles={["student"]}>
-                    <Notes />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/community"
-                element={
-                  <ProtectedRoute allowedRoles={["student"]}>
-                    <Community />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/ai"
-                element={
-                  <ProtectedRoute allowedRoles={["student"]}>
-                    <AI />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/expenses"
-                element={
-                  <ProtectedRoute allowedRoles={["student"]}>
-                    <Expenses />
+                    <Fees />
                   </ProtectedRoute>
                 }
               />
 
               {/* Teacher Routes */}
-              <Route
-                path="/teacher"
-                element={
-                  <ProtectedRoute allowedRoles={["teacher"]}>
-                    <TeacherDashboard />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/teacher" element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherDashboard /></ProtectedRoute>} />
+              <Route path="/teacher/assignments" element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherAssignments /></ProtectedRoute>} />
+              <Route path="/teacher/submissions" element={<ProtectedRoute allowedRoles={["teacher"]}><TeacherSubmissions /></ProtectedRoute>} />
 
+              {/* Admin Routes */}
+              <Route path="/admin" element={<ProtectedRoute allowedRoles={["admin"]}><AdminDashboard /></ProtectedRoute>} />
               <Route
-                path="/teacher/assignments"
-                element={
-                  <ProtectedRoute allowedRoles={["teacher"]}>
-                    <TeacherAssignments />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/teacher/submissions"
-                element={
-                  <ProtectedRoute allowedRoles={["teacher"]}>
-                    <TeacherSubmissions />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Admin Route */}
-              <Route
-                path="/admin"
+                path="/admin/fees"
                 element={
                   <ProtectedRoute allowedRoles={["admin"]}>
-                    <AdminDashboard />
+                    <AdminFees />
                   </ProtectedRoute>
                 }
               />
 
-              <Route
-                path="/profile"
-                element={
-                  <ProtectedRoute allowedRoles={["student", "teacher"]}>
-                    <Profile />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/notifications"
-                element={
-                  <ProtectedRoute allowedRoles={["student", "teacher"]}>
-                    <Notifications />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/profile" element={<ProtectedRoute allowedRoles={["student", "teacher"]}><Profile /></ProtectedRoute>} />
+              <Route path="/notifications" element={<ProtectedRoute allowedRoles={["student", "teacher"]}><Notifications /></ProtectedRoute>} />
 
               <Route path="*" element={<Navigate to={homePath} replace />} />
             </Routes>
@@ -514,10 +434,7 @@ function App() {
                 <button
                   key={item.path}
                   type="button"
-                  onClick={() => {
-                    navigate(item.path);
-                    setMobileMoreOpen(false);
-                  }}
+                  onClick={() => handleNavigation(item.path)}
                   className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1.5 transition-all duration-200 ${
                     isActive ? "text-primary" : "text-text-secondary"
                   }`}
@@ -537,17 +454,13 @@ function App() {
                 className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1.5 transition-all duration-200 ${
                   mobileMoreOpen ||
                   mobileMoreNavigation.some((item) =>
-                    isNavigationActive(item.path),
+                    isNavigationActive(item.path)
                   )
                     ? "text-primary"
                     : "text-text-secondary"
                 }`}
               >
-                {mobileMoreOpen ? (
-                  <X size={21} />
-                ) : (
-                  <MoreHorizontal size={21} />
-                )}
+                {mobileMoreOpen ? <X size={21} /> : <MoreHorizontal size={21} />}
                 <span className="text-[10px] font-semibold">More</span>
               </button>
             )}
@@ -555,14 +468,9 @@ function App() {
             {role !== "admin" && (
               <button
                 type="button"
-                onClick={() => {
-                  navigate("/profile");
-                  setMobileMoreOpen(false);
-                }}
+                onClick={() => handleNavigation("/profile")}
                 className={`flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-1.5 transition-all duration-200 ${
-                  pathname === "/profile"
-                    ? "text-primary"
-                    : "text-text-secondary"
+                  pathname === "/profile" ? "text-primary" : "text-text-secondary"
                 }`}
               >
                 <UserCircle size={21} />
@@ -583,10 +491,7 @@ function App() {
                       <button
                         key={item.path}
                         type="button"
-                        onClick={() => {
-                          navigate(item.path);
-                          setMobileMoreOpen(false);
-                        }}
+                        onClick={() => handleNavigation(item.path)}
                         className={`flex flex-col items-center gap-2 rounded-xl p-3 text-center transition-all duration-200 ${
                           isActive
                             ? "bg-primary-light text-primary"
@@ -594,9 +499,7 @@ function App() {
                         }`}
                       >
                         <Icon size={21} />
-                        <span className="text-[10px] font-semibold">
-                          {item.name}
-                        </span>
+                        <span className="text-[10px] font-semibold">{item.name}</span>
                       </button>
                     );
                   })}
@@ -615,7 +518,6 @@ function App() {
                   ) : (
                     <LogOut size={19} />
                   )}
-
                   <span>{loggingOut ? "Logging out..." : "Logout"}</span>
                 </button>
               </div>
