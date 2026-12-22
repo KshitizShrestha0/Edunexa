@@ -198,22 +198,15 @@ function App() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen overflow-x-hidden bg-page text-text-primary">
-
         {/* Desktop Sidebar */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden h-screen w-64 flex-col overflow-y-auto border-r border-border bg-surface px-5 py-6 lg:flex">
-
-          <div className="mb-10 flex items-center gap-3 px-2">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
-              <img
-                src={logo}
-                alt="Edunexa Logo"
-                className="h-full w-full object-contain"
-              />
-            </div>
-
-            <span className="text-2xl font-extrabold tracking-tight text-text-primary">
-              Edu<span className="text-primary">nexa</span>
-            </span>
+          {/* Large Logo Only */}
+          <div className="mb-10 flex items-center justify-center px-2">
+            <img
+              src={logo}
+              alt="Edunexa Logo"
+              className="h-24 w-full max-w-[210px] object-contain"
+            />
           </div>
 
           <p className="mb-4 px-3 text-xs font-bold uppercase tracking-widest text-text-secondary">
@@ -316,24 +309,13 @@ function App() {
         {/* Main Content */}
         <main className="min-h-screen min-w-0 lg:pl-64">
           <header className="fixed top-0 right-0 left-0 z-40 flex h-[68px] items-center justify-between border-b border-border/40 bg-white/85 px-4 shadow-sm backdrop-blur-lg sm:h-20 sm:px-6 lg:left-64 lg:px-8 xl:px-10">
-
-            {/* Mobile Header Logo + Brand */}
-            <div className="flex min-w-0 items-center gap-2.5">
+            {/* Mobile Header Logo Only */}
+            <div className="flex min-w-0 items-center">
               <img
                 src={logo}
                 alt="Edunexa Logo"
-                className="h-9 w-9 shrink-0 object-contain"
+                className="h-14 w-40 object-contain object-left"
               />
-
-              <div className="min-w-0">
-                <p className="text-xs font-semibold capitalize text-text-secondary sm:text-sm">
-                  {role || "Workspace"}
-                </p>
-
-                <p className="truncate text-base font-extrabold tracking-tight text-text-primary sm:text-lg">
-                  Edunexa <span className="text-primary">Portal</span>
-                </p>
-              </div>
             </div>
 
             <div className="flex shrink-0 items-center gap-3 sm:gap-5">
