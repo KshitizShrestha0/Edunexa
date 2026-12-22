@@ -19,9 +19,7 @@ const profileUpload = multer({
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.mimetype)) {
-      return cb(
-        new Error("Only JPG, PNG and WEBP images are allowed.")
-      );
+      return cb(new Error("Only JPG, PNG and WEBP images are allowed."));
     }
 
     cb(null, true);
@@ -57,6 +55,12 @@ const formatUser = (user) => ({
   role: user.role,
   avatar: user.avatar,
   bio: user.bio || "",
+  academicInfo: {
+    collegeName: user.academicInfo?.collegeName || "",
+    program: user.academicInfo?.program || "",
+    semester: user.academicInfo?.semester || "",
+    batch: user.academicInfo?.batch || "",
+  },
   socialLinks: {
     github: user.socialLinks?.github || "",
     linkedin: user.socialLinks?.linkedin || "",
@@ -68,6 +72,47 @@ const formatUser = (user) => ({
   certificates: user.certificates || [],
   isVerified: user.isVerified,
   createdAt: user.createdAt,
+});
+
+// Get users available for messaging
+router.get("/directory", authenticate, async (req, res, next) => {
+  try {
+    const search = String(req.query.search || "").trim();
+
+    const filter = {
+      _id: { $ne: req.user.userId },
+      isActive: true,
+      $or: [
+        { role: "admin" },
+        { approvalStatus: "approved" },
+      ],
+    };
+
+    if (search) {
+      filter.$and = [
+        {
+          $or: [
+            { name: { $regex: search, $options: "i" } },
+            { email: { $regex: search, $options: "i" } },
+          ],
+        },
+      ];
+    }
+
+    const users = await User.find(filter)
+      .select("_id name email role avatar")
+      .sort({ name: 1 })
+      .limit(50)
+      .lean();
+
+    res.json({
+      success: true,
+      count: users.length,
+      data: users,
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // Get active teachers
@@ -116,6 +161,7 @@ router.patch("/me", authenticate, async (req, res, next) => {
       name,
       avatar,
       bio,
+      academicInfo,
       socialLinks,
       skills,
       projects,
@@ -153,6 +199,39 @@ router.patch("/me", authenticate, async (req, res, next) => {
         success: false,
         message: "Bio cannot exceed 500 characters.",
       });
+    }
+
+    const allowedAcademicFields = {
+      collegeName: 150,
+      program: 100,
+      semester: 50,
+      batch: 50,
+    };
+
+    if (academicInfo !== undefined) {
+      if (
+        typeof academicInfo !== "object" ||
+        academicInfo === null ||
+        Array.isArray(academicInfo)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid academic information.",
+        });
+      }
+
+      for (const [key, value] of Object.entries(academicInfo)) {
+        if (
+          !Object.hasOwn(allowedAcademicFields, key) ||
+          typeof value !== "string" ||
+          value.length > allowedAcademicFields[key]
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: `Invalid academic information field: ${key}`,
+          });
+        }
+      }
     }
 
     if (
@@ -224,14 +303,18 @@ router.patch("/me", authenticate, async (req, res, next) => {
     if (avatar !== undefined) user.avatar = avatar.trim();
     if (bio !== undefined) user.bio = bio.trim();
 
-    // Update social links using explicit Mongoose paths
+    if (academicInfo !== undefined) {
+      for (const key of Object.keys(allowedAcademicFields)) {
+        if (academicInfo[key] !== undefined) {
+          user.set(`academicInfo.${key}`, academicInfo[key].trim());
+        }
+      }
+    }
+
     if (socialLinks !== undefined) {
       for (const key of allowedSocialLinks) {
         if (socialLinks[key] !== undefined) {
-          user.set(
-            `socialLinks.${key}`,
-            socialLinks[key].trim()
-          );
+          user.set(`socialLinks.${key}`, socialLinks[key].trim());
         }
       }
     }

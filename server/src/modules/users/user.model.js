@@ -117,7 +117,6 @@ const userSchema = new mongoose.Schema(
       default: "student",
     },
 
-    // Admin approval system
     approvalStatus: {
       type: String,
       enum: ["pending", "approved", "rejected"],
@@ -152,6 +151,33 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxlength: 500,
       default: "",
+    },
+
+    academicInfo: {
+      collegeName: {
+        type: String,
+        trim: true,
+        maxlength: 150,
+        default: "",
+      },
+      program: {
+        type: String,
+        trim: true,
+        maxlength: 100,
+        default: "",
+      },
+      semester: {
+        type: String,
+        trim: true,
+        maxlength: 50,
+        default: "",
+      },
+      batch: {
+        type: String,
+        trim: true,
+        maxlength: 50,
+        default: "",
+      },
     },
 
     socialLinks: {
