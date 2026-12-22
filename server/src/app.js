@@ -20,6 +20,7 @@ import teacherRoutes from "./modules/teacher/teacher.routes.js";
 import assignmentUploadRoutes from "./modules/assignments/upload.routes.js";
 import aiRoutes from "./modules/ai/ai.routes.js";
 import feeRoutes from "./modules/fees/fee.routes.js";
+import messageRoutes from "./modules/messages/message.routes.js";
 
 import {
   generateCsrfToken,
@@ -83,6 +84,7 @@ app.use("/api/v1/teacher", teacherRoutes);
 app.use("/api/v1/assignments/upload", assignmentUploadRoutes);
 app.use("/api/v1/ai", aiRoutes);
 app.use("/api/v1/fees", feeRoutes);
+app.use("/api/v1/messages", messageRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
