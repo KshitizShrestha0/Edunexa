@@ -7,8 +7,6 @@ import {
   CheckSquare,
   ClipboardList,
   Wallet,
-  TrendingUp,
-  TrendingDown,
   RefreshCw,
   Clock3,
   FileText,
@@ -21,7 +19,6 @@ import {
   Plus,
   Sigma,
   Percent,
-  Sparkles,
   ArrowRight,
 } from "lucide-react";
 import {
@@ -37,6 +34,7 @@ import {
   CartesianGrid,
 } from "recharts";
 import { getDashboardData } from "../services/dashboardService";
+import api from "../lib/api";
 
 /* ---------------------------------- */
 /* Helpers */
@@ -225,6 +223,14 @@ function Dashboard() {
   const [error, setError] = useState("");
   const [showPercent, setShowPercent] = useState(false);
 
+  const [fees, setFees] = useState({
+    totalAssigned: 0,
+    totalPaid: 0,
+    remainingBalance: 0,
+  });
+
+  const [feesLoading, setFeesLoading] = useState(true);
+
   const loadDashboard = async (refresh = false) => {
     try {
       refresh ? setRefreshing(true) : setLoading(true);
@@ -245,6 +251,36 @@ function Dashboard() {
 
   useEffect(() => {
     loadDashboard();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const fetchFees = async () => {
+      try {
+        const response = await api.get("/fees/my");
+
+        if (active) {
+          setFees(
+            response.data.summary || {
+              totalAssigned: 0,
+              totalPaid: 0,
+              remainingBalance: 0,
+            }
+          );
+        }
+      } catch (error) {
+        console.error("Fees loading error:", error);
+      } finally {
+        if (active) setFeesLoading(false);
+      }
+    };
+
+    fetchFees();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   /* Loading */
@@ -309,7 +345,6 @@ function Dashboard() {
   const exams = data?.exams || [];
   const assignments = data?.assignments || [];
   const notes = data?.notes || [];
-  const expenses = data?.expenses || {};
 
   const pendingTasks = tasks.filter(
     (item) => item.status === "pending"
@@ -454,13 +489,6 @@ function Dashboard() {
     0
   );
 
-  /* Finance */
-
-  const totalIncome = Number(expenses.totalIncome) || 0;
-  const totalExpenses = Number(expenses.totalExpenses) || 0;
-  const balance = Number(expenses.balance) || 0;
-  const maxMoney = Math.max(totalIncome, totalExpenses, 1);
-
   return (
     <div className="mx-auto w-full min-w-0 max-w-[1500px] space-y-6 pb-8">
 
@@ -590,19 +618,16 @@ function Dashboard() {
                 label: "Submitted",
                 count: submittedAssignments,
                 color: "#16A34A",
-                bg: "bg-success-light",
               },
               {
                 label: "Pending",
                 count: pendingAssignments,
                 color: "#F59E0B",
-                bg: "bg-warning-light",
               },
               {
                 label: "Late",
                 count: lateAssignments,
                 color: "#DC2626",
-                bg: "bg-danger-light",
               },
             ].map((item) => (
               <div key={item.label}>
@@ -852,75 +877,75 @@ function Dashboard() {
 
       <section className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
 
-        {/* Finance */}
+        {/* Fees Overview */}
 
         <div className={cardClass}>
           <CardHeader
-            title="Student Finance"
-            subtitle="Your personal financial overview"
-            onOpen={() => navigate("/expenses")}
+            title="My Fees"
+            subtitle="Your college fee payment overview"
+            onOpen={() => navigate("/fees")}
           />
 
-          <div className="mt-6 rounded-xl border border-primary/10 bg-primary-light p-4">
-            <p className="text-xs font-semibold text-primary">
-              AVAILABLE BALANCE
-            </p>
+          {feesLoading ? (
+            <div className="mt-6 space-y-4">
+              <div className="h-20 animate-pulse rounded-xl bg-border" />
+              <div className="h-12 animate-pulse rounded-xl bg-border" />
+              <div className="h-12 animate-pulse rounded-xl bg-border" />
+            </div>
+          ) : (
+            <>
+              <div className="mt-6 rounded-xl border border-primary/10 bg-primary-light p-4">
+                <p className="text-xs font-semibold text-primary">
+                  REMAINING BALANCE
+                </p>
 
-            <p
-              className={`mt-2 break-words text-3xl font-bold tracking-tight ${
-                balance < 0 ? "text-danger" : "text-text-primary"
-              }`}
-            >
-              {currency(balance)}
-            </p>
-          </div>
-
-          <div className="mt-6 space-y-5">
-            <div>
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-sm text-text-secondary">
-                  <TrendingUp size={16} className="text-success" />
-                  Total income
-                </span>
-
-                <span className="text-sm font-bold text-text-primary">
-                  {currency(totalIncome)}
-                </span>
+                <p className="mt-2 break-words text-3xl font-bold tracking-tight text-text-primary">
+                  {currency(fees.remainingBalance)}
+                </p>
               </div>
 
-              <ProgressBar
-                percent={(totalIncome / maxMoney) * 100}
-                color="#16A34A"
-              />
-            </div>
+              <div className="mt-6 space-y-5">
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-sm text-text-secondary">
+                      Total Assigned
+                    </span>
+                    <span className="text-sm font-bold text-text-primary">
+                      {currency(fees.totalAssigned)}
+                    </span>
+                  </div>
+                  <ProgressBar percent={100} color="#155EEF" />
+                </div>
 
-            <div>
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-sm text-text-secondary">
-                  <TrendingDown size={16} className="text-danger" />
-                  Total expenses
-                </span>
-
-                <span className="text-sm font-bold text-text-primary">
-                  {currency(totalExpenses)}
-                </span>
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-sm text-text-secondary">
+                      Total Paid
+                    </span>
+                    <span className="text-sm font-bold text-success">
+                      {currency(fees.totalPaid)}
+                    </span>
+                  </div>
+                  <ProgressBar
+                    percent={percentOf(
+                      fees.totalPaid,
+                      fees.totalAssigned
+                    )}
+                    color="#16A34A"
+                  />
+                </div>
               </div>
 
-              <ProgressBar
-                percent={(totalExpenses / maxMoney) * 100}
-                color="#DC2626"
-              />
-            </div>
-          </div>
-
-          <button
-            onClick={() => navigate("/expenses")}
-            className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
-          >
-            <Wallet size={16} />
-            Manage expenses
-            <ArrowRight size={15} />
-          </button>
+              <button
+                onClick={() => navigate("/fees")}
+                className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
+              >
+                <Wallet size={16} />
+                View Fee Details
+                <ArrowRight size={15} />
+              </button>
+            </>
+          )}
         </div>
 
         {/* Study Activities */}

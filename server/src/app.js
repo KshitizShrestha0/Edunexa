@@ -19,7 +19,6 @@ import portfolioRoutes from "./modules/portfolio/portfolio.routes.js";
 import teacherRoutes from "./modules/teacher/teacher.routes.js";
 import assignmentUploadRoutes from "./modules/assignments/upload.routes.js";
 import aiRoutes from "./modules/ai/ai.routes.js";
-import expenseRoutes from "./modules/expenses/expense.routes.js";
 import feeRoutes from "./modules/fees/fee.routes.js";
 
 import {
@@ -83,7 +82,6 @@ app.use("/api/v1/portfolio", portfolioRoutes);
 app.use("/api/v1/teacher", teacherRoutes);
 app.use("/api/v1/assignments/upload", assignmentUploadRoutes);
 app.use("/api/v1/ai", aiRoutes);
-app.use("/api/v1/expenses", expenseRoutes);
 app.use("/api/v1/fees", feeRoutes);
 
 // Global Error Handler
