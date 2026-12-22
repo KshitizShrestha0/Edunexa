@@ -3,9 +3,14 @@ import { Server } from "socket.io";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import User from "../modules/users/user.model.js";
-import { sendMessage } from "../modules/messages/message.service.js";
+import {
+  sendMessage,
+  markMessageDelivered,
+  markConversationRead,
+} from "../modules/messages/message.service.js";
 
 const onlineUsers = new Map();
+const lastSeenUsers = new Map();
 
 const getTokenFromCookie = (cookieHeader = "") => {
   const tokenCookie = cookieHeader
@@ -20,6 +25,13 @@ const getTokenFromCookie = (cookieHeader = "") => {
   } catch {
     return null;
   }
+};
+
+const emitPresenceList = (socket) => {
+  socket.emit("presence:list", {
+    userIds: [...onlineUsers.keys()],
+    lastSeen: Object.fromEntries(lastSeenUsers),
+  });
 };
 
 export const initializeSocket = (httpServer) => {
@@ -76,7 +88,7 @@ export const initializeSocket = (httpServer) => {
 
     socket.join(`user:${userId}`);
 
-    // Track multiple tabs/devices
+    // Track multiple tabs and devices
     const socketCount = onlineUsers.get(userId) || 0;
     onlineUsers.set(userId, socketCount + 1);
 
@@ -84,12 +96,14 @@ export const initializeSocket = (httpServer) => {
       io.emit("presence:online", { userId });
     }
 
-    // Send current online users to this client
-    socket.emit("presence:list", {
-      userIds: [...onlineUsers.keys()],
-    });
+    emitPresenceList(socket);
 
     console.log(`User connected: ${userId}`);
+
+    // Request current online users
+    socket.on("presence:get", () => {
+      emitPresenceList(socket);
+    });
 
     // Send private message
     socket.on("message:send", async (payload, callback) => {
@@ -106,20 +120,50 @@ export const initializeSocket = (httpServer) => {
 
         const messageData = message.toObject();
 
-        io.to(`user:${receiverId}`).emit(
-          "message:new",
-          messageData
-        );
+        // Immediately confirm that the message was saved
+        callback({
+          success: true,
+          message: messageData,
+        });
 
+        // Show the sent message to the sender
         io.to(`user:${userId}`).emit(
           "message:new",
           messageData
         );
 
-        callback({
-          success: true,
-          message: messageData,
-        });
+        // Deliver to receiver and wait for client acknowledgement
+        io.to(`user:${receiverId}`)
+          .timeout(5000)
+          .emit("message:new", messageData, async (error, responses = []) => {
+            if (error) return;
+
+            const received = responses.some(
+              (response) => response?.received === true
+            );
+
+            if (!received) return;
+
+            try {
+              const updatedMessage = await markMessageDelivered({
+                messageId: messageData._id,
+                receiverId,
+              });
+
+              if (updatedMessage) {
+                io.to(`user:${userId}`).emit("message:delivered", {
+                  messageId: messageData._id.toString(),
+                  receiverId,
+                  deliveredAt: updatedMessage.deliveredAt,
+                });
+              }
+            } catch (deliveryError) {
+              console.error(
+                "Delivery status update failed:",
+                deliveryError.message
+              );
+            }
+          });
       } catch (error) {
         callback({
           success: false,
@@ -128,8 +172,38 @@ export const initializeSocket = (httpServer) => {
       }
     });
 
+    // Mark incoming messages as read
+    socket.on("message:read", async (payload = {}) => {
+      try {
+        const senderId = payload?.senderId;
+
+        if (
+          !mongoose.Types.ObjectId.isValid(senderId) ||
+          senderId === userId
+        ) {
+          return;
+        }
+
+        await markConversationRead({
+          userId,
+          otherUserId: senderId,
+        });
+
+        // Notify original sender that their messages were seen
+        io.to(`user:${senderId}`).emit("message:seen", {
+          readerId: userId,
+          senderId,
+          readAt: new Date(),
+        });
+      } catch (error) {
+        console.error("Read receipt error:", error.message);
+      }
+    });
+
     // Typing started
-    socket.on("typing:start", ({ receiverId } = {}) => {
+    socket.on("typing:start", (payload = {}) => {
+      const receiverId = payload?.receiverId;
+
       if (
         !mongoose.Types.ObjectId.isValid(receiverId) ||
         receiverId === userId
@@ -141,7 +215,9 @@ export const initializeSocket = (httpServer) => {
     });
 
     // Typing stopped
-    socket.on("typing:stop", ({ receiverId } = {}) => {
+    socket.on("typing:stop", (payload = {}) => {
+      const receiverId = payload?.receiverId;
+
       if (
         !mongoose.Types.ObjectId.isValid(receiverId) ||
         receiverId === userId
@@ -152,12 +228,20 @@ export const initializeSocket = (httpServer) => {
       });
     });
 
+    // Handle disconnect
     socket.on("disconnect", () => {
       const count = onlineUsers.get(userId) || 0;
 
       if (count <= 1) {
         onlineUsers.delete(userId);
-        io.emit("presence:offline", { userId });
+
+        const lastSeenAt = new Date();
+        lastSeenUsers.set(userId, lastSeenAt.toISOString());
+
+        io.emit("presence:offline", {
+          userId,
+          lastSeenAt: lastSeenAt.toISOString(),
+        });
       } else {
         onlineUsers.set(userId, count - 1);
       }

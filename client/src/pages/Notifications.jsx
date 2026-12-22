@@ -13,10 +13,17 @@ import {
   AlertCircle,
   Inbox,
   ExternalLink,
+  BellRing,
+  BellOff,
+  Smartphone,
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
+import {
+  enablePushNotifications,
+  disablePushNotifications,
+} from "../lib/pushNotifications";
 
 const typeConfig = {
   general: {
@@ -54,6 +61,11 @@ function Notifications() {
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
   const [updating, setUpdating] = useState("");
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushLoading, setPushLoading] = useState(false);
+  const [pushMessage, setPushMessage] = useState("");
+  const [testLoading, setTestLoading] = useState(false);
+  const [testResult, setTestResult] = useState(null);
 
   const unreadCount = notifications.filter(
     (notification) => !notification.isRead
@@ -62,9 +74,7 @@ function Notifications() {
   const fetchNotifications = async () => {
     try {
       setError("");
-
       const response = await api.get("/notifications");
-
       setNotifications(response.data.notifications || []);
     } catch (err) {
       setError(
@@ -78,12 +88,85 @@ function Notifications() {
 
   useEffect(() => {
     fetchNotifications();
+
+    const checkPushStatus = async () => {
+      try {
+        if (!("serviceWorker" in navigator)) return;
+
+        const registration =
+          await navigator.serviceWorker.getRegistration("/");
+
+        const subscription =
+          await registration?.pushManager?.getSubscription();
+
+        setPushEnabled(Boolean(subscription));
+      } catch (err) {
+        console.error("Push status error:", err);
+      }
+    };
+
+    checkPushStatus();
   }, []);
+
+  const handleEnablePush = async () => {
+    try {
+      setPushLoading(true);
+      setPushMessage("");
+      setError("");
+
+      const result = await enablePushNotifications();
+
+      setPushEnabled(true);
+      setPushMessage(result.message);
+    } catch (err) {
+      setError(err.message || "Could not enable push notifications.");
+    } finally {
+      setPushLoading(false);
+    }
+  };
+
+  const handleDisablePush = async () => {
+    try {
+      setPushLoading(true);
+      setPushMessage("");
+      setError("");
+
+      await disablePushNotifications();
+
+      setPushEnabled(false);
+      setPushMessage("Push notifications disabled.");
+    } catch (err) {
+      setError(err.message || "Could not disable push notifications.");
+    } finally {
+      setPushLoading(false);
+    }
+  };
+
+  // TEST EMAIL + PUSH
+  const handleTestDelivery = async () => {
+    try {
+      setTestLoading(true);
+      setTestResult(null);
+      setError("");
+
+      const response = await api.post(
+        "/notifications/test-delivery"
+      );
+
+      setTestResult(response.data.results);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Notification test failed."
+      );
+    } finally {
+      setTestLoading(false);
+    }
+  };
 
   const markAsRead = async (id) => {
     try {
       setUpdating(id);
-
       await api.patch(`/notifications/${id}/read`);
 
       setNotifications((prev) =>
@@ -106,7 +189,6 @@ function Notifications() {
 
     try {
       setUpdating("all");
-
       await api.patch("/notifications/read-all");
 
       setNotifications((prev) =>
@@ -125,7 +207,6 @@ function Notifications() {
   const deleteNotification = async (id) => {
     try {
       setUpdating(id);
-
       await api.delete(`/notifications/${id}`);
 
       setNotifications((prev) =>
@@ -200,7 +281,6 @@ function Notifications() {
               <h1 className="text-3xl font-extrabold text-gray-900">
                 Notifications
               </h1>
-
               <p className="mt-1 text-sm text-gray-500">
                 Stay updated with your academic activities.
               </p>
@@ -222,6 +302,138 @@ function Notifications() {
           Mark all as read
         </button>
       </div>
+
+      {/* Push notification settings */}
+      <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <div className="rounded-xl bg-[#e6f4f2] p-3 text-[#087e78]">
+              <Smartphone size={23} />
+            </div>
+
+            <div>
+              <h2 className="font-bold text-gray-900">
+                Browser Push Notifications
+              </h2>
+              <p className="mt-1 text-sm text-gray-500">
+                Receive important Edunexa reminders even when the app is not open.
+              </p>
+
+              <div className="mt-2 flex items-center gap-2 text-xs font-semibold">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    pushEnabled ? "bg-green-500" : "bg-gray-400"
+                  }`}
+                />
+                {pushEnabled ? "Enabled on this browser" : "Not enabled"}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={pushLoading}
+            onClick={pushEnabled ? handleDisablePush : handleEnablePush}
+            className={`flex shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white transition disabled:opacity-50 ${
+              pushEnabled
+                ? "bg-red-500 hover:bg-red-600"
+                : "bg-[#087e78] hover:bg-[#066b66]"
+            }`}
+          >
+            {pushLoading ? (
+              <LoaderCircle size={17} className="animate-spin" />
+            ) : pushEnabled ? (
+              <BellOff size={17} />
+            ) : (
+              <BellRing size={17} />
+            )}
+
+            {pushLoading
+              ? "Please wait..."
+              : pushEnabled
+              ? "Disable Notifications"
+              : "Enable Notifications"}
+          </button>
+        </div>
+
+        {pushMessage && (
+          <p className="mt-3 text-sm font-medium text-green-600">
+            {pushMessage}
+          </p>
+        )}
+
+        {/* TEST DELIVERY */}
+        <div className="mt-5 border-t border-gray-100 pt-4">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div>
+              <h3 className="font-bold text-gray-900">
+                Test Notification Delivery
+              </h3>
+              <p className="mt-1 text-xs text-gray-500">
+                Send a test email and browser push notification to your account.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleTestDelivery}
+              disabled={testLoading}
+              className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-gray-900 px-5 py-3 text-sm font-bold text-white transition hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {testLoading ? (
+                <LoaderCircle size={17} className="animate-spin" />
+              ) : (
+                <BellRing size={17} />
+              )}
+
+              {testLoading ? "Sending test..." : "Test Email + Push"}
+            </button>
+          </div>
+
+          {testResult && (
+            <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50 p-4">
+              <p className="mb-3 text-sm font-bold text-gray-800">
+                Test Results
+              </p>
+
+              <div className="space-y-2 text-sm">
+                <p
+                  className={
+                    testResult.email.success
+                      ? "text-green-600"
+                      : "text-red-600"
+                  }
+                >
+                  Email:{" "}
+                  {testResult.email.success
+                    ? "Sent successfully"
+                    : testResult.email.error || "Delivery failed"}
+                </p>
+
+                <p
+                  className={
+                    testResult.push.success
+                      ? "text-green-600"
+                      : "text-red-600"
+                  }
+                >
+                  Push:{" "}
+                  {testResult.push.success
+                    ? "Sent successfully"
+                    : testResult.push.error || "Delivery failed"}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {error && (
+        <div className="flex items-center gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600">
+          <AlertCircle size={18} />
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -249,9 +461,7 @@ function Notifications() {
       <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
         <div className="flex flex-col justify-between gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center">
           <div>
-            <h2 className="font-bold text-gray-900">
-              All Activity
-            </h2>
+            <h2 className="font-bold text-gray-900">All Activity</h2>
             <p className="mt-1 text-xs text-gray-400">
               {unreadCount} unread notification
               {unreadCount !== 1 ? "s" : ""}
@@ -275,13 +485,6 @@ function Notifications() {
             ))}
           </div>
         </div>
-
-        {error && (
-          <div className="m-5 flex items-center gap-2 rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-600">
-            <AlertCircle size={18} />
-            {error}
-          </div>
-        )}
 
         {filteredNotifications.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-5 py-16 text-center">
@@ -375,9 +578,7 @@ function Notifications() {
                       type="button"
                       title="Delete notification"
                       disabled={updating === notification._id}
-                      onClick={() =>
-                        deleteNotification(notification._id)
-                      }
+                      onClick={() => deleteNotification(notification._id)}
                       className="rounded-lg p-2 text-gray-400 transition hover:bg-red-50 hover:text-red-500"
                     >
                       <Trash2 size={17} />
@@ -393,4 +594,4 @@ function Notifications() {
   );
 }
 
-export default Notifications;
+export default Notifications; 

@@ -22,6 +22,18 @@ const messageSchema = new mongoose.Schema(
       maxlength: 5000,
     },
 
+    // Message delivered to receiver
+    deliveredAt: {
+      type: Date,
+      default: null,
+    },
+
+    // Message seen by receiver
+    readAt: {
+      type: Date,
+      default: null,
+    },
+
     expiresAt: {
       type: Date,
       required: true,

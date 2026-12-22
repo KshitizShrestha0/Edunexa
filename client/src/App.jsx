@@ -20,6 +20,7 @@ import {
   Sparkles,
   LogOut,
   LoaderCircle,
+  MessageCircle,
 } from "lucide-react";
 
 import {
@@ -50,6 +51,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import TeacherDashboard from "./pages/TeacherDashboard";
 import TeacherAssignments from "./pages/TeacherAssignments";
 import TeacherSubmissions from "./pages/TeacherSubmissions";
+import Messages from "./pages/Messages";
 
 import api from "./lib/api";
 import { useAuth } from "./context/AuthContext";
@@ -64,12 +66,14 @@ const studentNavigation = [
   { name: "Community", path: "/community", icon: Users },
   { name: "Student Assistant", path: "/ai", icon: Bot },
   { name: "Fees", path: "/fees", icon: Wallet },
+  { name: "Messages", path: "/messages", icon: MessageCircle },
 ];
 
 const teacherNavigation = [
   { name: "Overview", path: "/teacher", icon: LayoutDashboard },
   { name: "Assignments", path: "/teacher/assignments", icon: BookOpen },
   { name: "Submissions", path: "/teacher/submissions", icon: ClipboardCheck },
+  { name: "Messages", path: "/messages", icon: MessageCircle },
 ];
 
 const adminNavigation = [
@@ -87,6 +91,7 @@ const adminNavigation = [
     path: "/admin/fees",
     icon: Wallet,
   },
+  { name: "Messages", path: "/messages", icon: MessageCircle },
 ];
 
 function App() {
@@ -123,7 +128,7 @@ function App() {
 
     const [itemPath, itemHash] = path.split("#");
 
-    if (role === "admin") {
+    if (itemHash) {
       return pathname === itemPath && hash === `#${itemHash}`;
     }
 
@@ -389,12 +394,21 @@ function App() {
               <Route path="/community" element={<ProtectedRoute allowedRoles={["student"]}><Community /></ProtectedRoute>} />
               <Route path="/ai" element={<ProtectedRoute allowedRoles={["student"]}><AI /></ProtectedRoute>} />
 
-              {/* Student Fees */}
               <Route
                 path="/fees"
                 element={
                   <ProtectedRoute allowedRoles={["student"]}>
                     <Fees />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Individual Messages */}
+              <Route
+                path="/messages"
+                element={
+                  <ProtectedRoute allowedRoles={["student", "teacher", "admin"]}>
+                    <Messages />
                   </ProtectedRoute>
                 }
               />

@@ -1,15 +1,19 @@
-﻿import { Router } from "express";
+﻿
+import { Router } from "express";
 import mongoose from "mongoose";
 import Exam from "./exam.model.js";
 import { authenticate } from "../../middleware/authenticate.js";
 import createNotification from "../notifications/notification.service.js";
+import {
+  scheduleExamReminders,
+  cancelExamReminders,
+} from "./examReminder.service.js";
 
 const router = Router();
 
 router.use(authenticate);
 
 // CREATE EXAM
-
 router.post("/", async (req, res) => {
   try {
     const {
@@ -19,7 +23,7 @@ router.post("/", async (req, res) => {
       startTime,
       endTime,
       location,
-      description
+      description,
     } = req.body;
 
     if (
@@ -31,7 +35,7 @@ router.post("/", async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Title, subject, exam date and times are required"
+        message: "Title, subject, exam date and times are required",
       });
     }
 
@@ -47,7 +51,7 @@ router.post("/", async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid exam details or time range"
+        message: "Invalid exam details or time range",
       });
     }
 
@@ -59,7 +63,7 @@ router.post("/", async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid location or description"
+        message: "Invalid location or description",
       });
     }
 
@@ -71,17 +75,22 @@ router.post("/", async (req, res) => {
       startTime,
       endTime,
       location,
-      description
+      description,
     });
 
-    // Automatically create exam notification
+    try {
+      await scheduleExamReminders(exam);
+    } catch (reminderError) {
+      console.error("Exam reminder scheduling failed:", reminderError);
+    }
+
     try {
       await createNotification({
         user: req.user.userId,
         title: "New Exam Added",
         message: `Your ${exam.subject} exam "${exam.title}" has been added.`,
         type: "exam",
-        link: "/exams"
+        link: "/exams",
       });
     } catch (notificationError) {
       console.error("Exam notification failed:", notificationError.message);
@@ -90,36 +99,36 @@ router.post("/", async (req, res) => {
     return res.status(201).json({
       success: true,
       message: "Exam created successfully",
-      data: exam
+      data: exam,
     });
-
   } catch (error) {
-    console.error("Exam creation error:", error.message);
+    console.error("Exam creation error:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Failed to create exam"
+      message: "Failed to create exam",
     });
   }
 });
-
 
 // GET ALL EXAMS
 router.get("/", async (req, res) => {
   try {
     const exams = await Exam.find({
-      user: req.user.userId
+      user: req.user.userId,
     }).sort({ examDate: 1, startTime: 1 });
 
     res.json({
       success: true,
       count: exams.length,
-      data: exams
+      data: exams,
     });
   } catch (error) {
+    console.error("Fetch exams error:", error);
+
     res.status(500).json({
       success: false,
-      message: "Failed to fetch exams"
+      message: "Failed to fetch exams",
     });
   }
 });
@@ -132,14 +141,19 @@ router.patch("/:id", async (req, res) => {
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid exam ID"
+        message: "Invalid exam ID",
       });
     }
 
     const allowedFields = [
-      "title", "subject", "examDate",
-      "startTime", "endTime", "location",
-      "description", "status"
+      "title",
+      "subject",
+      "examDate",
+      "startTime",
+      "endTime",
+      "location",
+      "description",
+      "status",
     ];
 
     const updates = {};
@@ -153,25 +167,31 @@ router.patch("/:id", async (req, res) => {
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({
         success: false,
-        message: "No valid fields provided"
+        message: "No valid fields provided",
       });
     }
 
-    if (updates.title !== undefined &&
-        (typeof updates.title !== "string" ||
-         !updates.title.trim() || updates.title.trim().length > 120)) {
+    if (
+      updates.title !== undefined &&
+      (typeof updates.title !== "string" ||
+        !updates.title.trim() ||
+        updates.title.trim().length > 120)
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid title"
+        message: "Invalid title",
       });
     }
 
-    if (updates.subject !== undefined &&
-        (typeof updates.subject !== "string" ||
-         !updates.subject.trim() || updates.subject.trim().length > 100)) {
+    if (
+      updates.subject !== undefined &&
+      (typeof updates.subject !== "string" ||
+        !updates.subject.trim() ||
+        updates.subject.trim().length > 100)
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid subject"
+        message: "Invalid subject",
       });
     }
 
@@ -184,7 +204,7 @@ router.patch("/:id", async (req, res) => {
       ) {
         return res.status(400).json({
           success: false,
-          message: "Invalid exam date"
+          message: "Invalid exam date",
         });
       }
 
@@ -192,49 +212,57 @@ router.patch("/:id", async (req, res) => {
     }
 
     for (const field of ["startTime", "endTime"]) {
-      if (updates[field] !== undefined &&
-          (typeof updates[field] !== "string" ||
-           !/^([01]\d|2[0-3]):[0-5]\d$/.test(updates[field]))) {
+      if (
+        updates[field] !== undefined &&
+        (typeof updates[field] !== "string" ||
+          !/^([01]\d|2[0-3]):[0-5]\d$/.test(updates[field]))
+      ) {
         return res.status(400).json({
           success: false,
-          message: `Invalid ${field}`
+          message: `Invalid ${field}`,
         });
       }
     }
 
-    if (updates.location !== undefined &&
-        (typeof updates.location !== "string" || updates.location.length > 150)) {
+    if (
+      updates.location !== undefined &&
+      (typeof updates.location !== "string" || updates.location.length > 150)
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid location"
+        message: "Invalid location",
       });
     }
 
-    if (updates.description !== undefined &&
-        (typeof updates.description !== "string" || updates.description.length > 1000)) {
+    if (
+      updates.description !== undefined &&
+      (typeof updates.description !== "string" || updates.description.length > 1000)
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid description"
+        message: "Invalid description",
       });
     }
 
-    if (updates.status !== undefined &&
-        !["upcoming", "completed"].includes(updates.status)) {
+    if (
+      updates.status !== undefined &&
+      !["upcoming", "completed"].includes(updates.status)
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid status"
+        message: "Invalid status",
       });
     }
 
     const currentExam = await Exam.findOne({
       _id: id,
-      user: req.user.userId
+      user: req.user.userId,
     });
 
     if (!currentExam) {
       return res.status(404).json({
         success: false,
-        message: "Exam not found"
+        message: "Exam not found",
       });
     }
 
@@ -244,7 +272,7 @@ router.patch("/:id", async (req, res) => {
     if (effectiveStart >= effectiveEnd) {
       return res.status(400).json({
         success: false,
-        message: "Start time must be earlier than end time"
+        message: "Start time must be earlier than end time",
       });
     }
 
@@ -254,15 +282,27 @@ router.patch("/:id", async (req, res) => {
       { new: true, runValidators: true }
     );
 
-    res.json({
+    try {
+      if (exam.status === "completed") {
+        await cancelExamReminders(exam._id);
+      } else {
+        await scheduleExamReminders(exam);
+      }
+    } catch (reminderError) {
+      console.error("Exam reminder update failed:", reminderError);
+    }
+
+    return res.json({
       success: true,
       message: "Exam updated successfully",
-      data: exam
+      data: exam,
     });
   } catch (error) {
+    console.error("Exam update error:", error);
+
     res.status(500).json({
       success: false,
-      message: "Failed to update exam"
+      message: "Failed to update exam",
     });
   }
 });
@@ -275,30 +315,35 @@ router.delete("/:id", async (req, res) => {
     if (!mongoose.isValidObjectId(id)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid exam ID"
+        message: "Invalid exam ID",
       });
     }
 
-    const exam = await Exam.findOneAndDelete({
+    const exam = await Exam.findOne({
       _id: id,
-      user: req.user.userId
+      user: req.user.userId,
     });
 
     if (!exam) {
       return res.status(404).json({
         success: false,
-        message: "Exam not found"
+        message: "Exam not found",
       });
     }
 
-    res.json({
+    await cancelExamReminders(exam._id);
+    await Exam.deleteOne({ _id: exam._id });
+
+    return res.json({
       success: true,
-      message: "Exam deleted successfully"
+      message: "Exam deleted successfully",
     });
   } catch (error) {
+    console.error("Exam deletion error:", error);
+
     res.status(500).json({
       success: false,
-      message: "Failed to delete exam"
+      message: "Failed to delete exam",
     });
   }
 });

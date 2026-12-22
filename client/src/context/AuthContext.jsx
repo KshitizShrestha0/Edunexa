@@ -13,6 +13,8 @@ import {
   logoutUser,
 } from "../services/authService";
 
+import socket from "../lib/socket";
+
 const AuthContext = createContext(null);
 
 const extractUser = (response) => {
@@ -65,6 +67,24 @@ export function AuthProvider({ children }) {
       mounted = false;
     };
   }, []);
+
+  // Connect Socket.IO when authenticated
+  useEffect(() => {
+    const userId = user?._id || user?.id;
+
+    if (!userId) {
+      socket.disconnect();
+      return;
+    }
+
+    if (!socket.connected) {
+      socket.connect();
+    }
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [user?._id, user?.id]);
 
   // Login
   const login = async (credentials) => {
@@ -121,6 +141,7 @@ export function AuthProvider({ children }) {
       throw error;
     } finally {
       setUser(null);
+      socket.disconnect();
       setLoggingOut(false);
     }
   };

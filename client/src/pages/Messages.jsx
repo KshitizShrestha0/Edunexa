@@ -1,726 +1,794 @@
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  MessageCircle,
   Search,
-  Plus,
   Send,
+  MessageCircle,
   ArrowLeft,
-  RefreshCw,
+  Circle,
+  LoaderCircle,
+  Clock3,
   Check,
   CheckCheck,
-  X,
-  User,
-  Users,
-  LoaderCircle,
-  MessagesSquare,
-  ArrowUpRight,
+  AlertCircle,
 } from "lucide-react";
 
 import api from "../lib/api";
+import socket from "../lib/socket";
 import { useAuth } from "../context/AuthContext";
 
-function Avatar({ person, size = "md" }) {
-  const sizes = {
-    sm: "h-9 w-9 text-xs",
-    md: "h-11 w-11 text-sm",
-    lg: "h-12 w-12 text-base",
-  };
+const formatTime = (date) => {
+  if (!date) return "";
 
-  return (
-    <div
-      className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-light font-bold text-primary dark:bg-primary/20 ${sizes[size]}`}
-    >
-      {person?.avatar ? (
-        <img
-          src={person.avatar}
-          alt={person.name || "User"}
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        person?.name?.charAt(0)?.toUpperCase() || <User size={18} />
-      )}
-    </div>
-  );
-}
+  return new Date(date).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const formatLastSeen = (date) => {
+  if (!date) return "Last seen unavailable";
+
+  const lastSeen = new Date(date);
+
+  if (Number.isNaN(lastSeen.getTime())) {
+    return "Last seen unavailable";
+  }
+
+  return `Last seen ${lastSeen.toLocaleString([], {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  })}`;
+};
+
+const getId = (value) => {
+  if (!value) return "";
+
+  return typeof value === "object"
+    ? value._id || value.id || ""
+    : value;
+};
 
 function Messages() {
   const { user } = useAuth();
+  const currentUserId = getId(user?._id || user?.id);
 
-  const currentUserId = user?._id || user?.id;
-
-  const [conversations, setConversations] = useState([]);
-  const [teachers, setTeachers] = useState([]);
-  const [selectedConversation, setSelectedConversation] = useState(null);
-  const [messages, setMessages] = useState([]);
-  const [messageText, setMessageText] = useState("");
+  const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
-  const [teacherSearch, setTeacherSearch] = useState("");
-  const [showNewChat, setShowNewChat] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [messageLoading, setMessageLoading] = useState(false);
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [messageInput, setMessageInput] = useState("");
+  const [onlineUsers, setOnlineUsers] = useState([]);
+  const [lastSeenUsers, setLastSeenUsers] = useState({});
+  const [typing, setTyping] = useState(false);
+
+  const [loadingUsers, setLoadingUsers] = useState(true);
+  const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
+
   const [error, setError] = useState("");
+  const [socketConnected, setSocketConnected] = useState(socket.connected);
 
-  const bottomRef = useRef(null);
-  const messageInputRef = useRef(null);
-
-  const getOtherParticipant = (conversation) => {
-    return conversation.participants?.find(
-      (participant) =>
-        String(participant._id || participant.id) !==
-        String(currentUserId)
-    );
-  };
-
-  const getUnreadCount = (conversation) => {
-    const counts = conversation.unreadCounts || {};
-    return Number(counts[currentUserId] || 0);
-  };
-
-  const loadConversations = async () => {
-    try {
-      const response = await api.get("/messages/conversations");
-      setConversations(response.data.data || []);
-    } catch (err) {
-      setError(
-        err.response?.data?.message || "Could not load conversations."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadTeachers = async () => {
-    try {
-      const response = await api.get("/users/teachers");
-      setTeachers(response.data.data || []);
-    } catch (err) {
-      console.error("Teacher loading failed:", err);
-    }
-  };
-
-  const loadMessages = async (conversationId) => {
-    setMessageLoading(true);
-
-    try {
-      const response = await api.get(
-        `/messages/conversations/${conversationId}`
-      );
-
-      setMessages(response.data.data || []);
-
-      await api.patch(
-        `/messages/conversations/${conversationId}/read`
-      );
-
-      setConversations((previous) =>
-        previous.map((conversation) =>
-          conversation._id === conversationId
-            ? {
-                ...conversation,
-                unreadCounts: {
-                  ...(conversation.unreadCounts || {}),
-                  [currentUserId]: 0,
-                },
-              }
-            : conversation
-        )
-      );
-    } catch (err) {
-      setError(
-        err.response?.data?.message || "Could not load messages."
-      );
-    } finally {
-      setMessageLoading(false);
-    }
-  };
+  const messagesEndRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
+  const selectedUserRef = useRef(null);
+  const conversationRequestRef = useRef(0);
 
   useEffect(() => {
-    loadConversations();
-    loadTeachers();
-  }, []);
+    selectedUserRef.current = selectedUser;
+  }, [selectedUser]);
 
+  // Load user directory
   useEffect(() => {
-    if (selectedConversation?._id) {
-      setMessages([]);
-      loadMessages(selectedConversation._id);
-    }
-  }, [selectedConversation?._id]);
+    let active = true;
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({
-      behavior: "smooth",
-    });
-  }, [messages]);
+    const timer = setTimeout(async () => {
+      try {
+        setLoadingUsers(true);
 
-  const openConversation = (conversation) => {
-    setSelectedConversation(conversation);
-    setError("");
-  };
+        const response = await api.get("/users/directory", {
+          params: { search },
+        });
 
-  const startConversation = async (teacherId) => {
+        if (active) {
+          setUsers(response.data.data || []);
+          setError("");
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err.response?.data?.message || "Could not load users."
+          );
+        }
+      } finally {
+        if (active) setLoadingUsers(false);
+      }
+    }, 300);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [search]);
+
+  // Load conversation history
+  const loadMessages = useCallback(async (otherUserId) => {
+    const requestId = ++conversationRequestRef.current;
+
     try {
+      setLoadingMessages(true);
       setError("");
 
-      const response = await api.post("/messages/conversations", {
-        userId: teacherId,
-      });
+      const response = await api.get(`/messages/${otherUserId}`);
 
-      const conversation = response.data.data;
+      if (requestId === conversationRequestRef.current) {
+        setMessages(response.data.messages || []);
 
-      await loadConversations();
-
-      const updatedConversation = {
-        ...conversation,
-        participants: [
-          user,
-          teachers.find(
-            (teacher) => String(teacher._id) === String(teacherId)
-          ),
-        ],
-      };
-
-      setShowNewChat(false);
-      setSelectedConversation(updatedConversation);
+        // Opening a conversation marks incoming messages as read
+        if (socket.connected) {
+          socket.emit("message:read", {
+            senderId: otherUserId,
+          });
+        }
+      }
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Could not start conversation."
-      );
+      if (requestId === conversationRequestRef.current) {
+        setMessages([]);
+        setError(
+          err.response?.data?.message || "Could not load conversation."
+        );
+      }
+    } finally {
+      if (requestId === conversationRequestRef.current) {
+        setLoadingMessages(false);
+      }
     }
+  }, []);
+
+  const openConversation = (selected) => {
+    if (!selected?._id && !selected?.id) return;
+
+    const normalizedUser = {
+      ...selected,
+      _id: getId(selected._id || selected.id),
+    };
+
+    setSelectedUser(normalizedUser);
+    setMessages([]);
+    setTyping(false);
+    loadMessages(normalizedUser._id);
   };
 
-  const sendMessage = async (e) => {
-    e.preventDefault();
+  // Socket events and real-time presence
+  useEffect(() => {
+    const handleConnect = () => {
+      setSocketConnected(true);
+      socket.emit("presence:get");
+    };
 
-    const content = messageText.trim();
+    const handleDisconnect = () => {
+      setSocketConnected(false);
+      setOnlineUsers([]);
+    };
 
-    if (!content || !selectedConversation || sending) return;
+    const handlePresenceList = ({
+      userIds = [],
+      lastSeen = {},
+    } = {}) => {
+      setOnlineUsers(userIds);
+      setLastSeenUsers(lastSeen);
+    };
+
+    const handleOnline = ({ userId } = {}) => {
+      if (!userId) return;
+
+      setOnlineUsers((previous) =>
+        previous.includes(userId)
+          ? previous
+          : [...previous, userId]
+      );
+    };
+
+    const handleOffline = ({ userId, lastSeenAt } = {}) => {
+      if (!userId) return;
+
+      setOnlineUsers((previous) =>
+        previous.filter((id) => id !== userId)
+      );
+
+      if (lastSeenAt) {
+        setLastSeenUsers((previous) => ({
+          ...previous,
+          [userId]: lastSeenAt,
+        }));
+      }
+    };
+
+    const handleNewMessage = (message, acknowledge) => {
+      const senderId = getId(message?.sender);
+      const receiverId = getId(message?.receiver);
+
+      // Acknowledge only messages addressed to this user
+      if (
+        receiverId === currentUserId &&
+        typeof acknowledge === "function"
+      ) {
+        acknowledge({ received: true });
+      }
+
+      const activeUser = selectedUserRef.current;
+      if (!activeUser || !message?._id) return;
+
+      const otherUserId = getId(activeUser._id);
+
+      const belongsToConversation =
+        (senderId === currentUserId && receiverId === otherUserId) ||
+        (senderId === otherUserId && receiverId === currentUserId);
+
+      if (!belongsToConversation) return;
+
+      setMessages((previous) => {
+        if (previous.some((item) => item._id === message._id)) {
+          return previous;
+        }
+
+        return [...previous, message];
+      });
+
+      // If the incoming message belongs to the open conversation,
+      // mark it as read.
+      if (
+        receiverId === currentUserId &&
+        senderId === otherUserId &&
+        socket.connected
+      ) {
+        socket.emit("message:read", {
+          senderId,
+        });
+      }
+    };
+
+    const handleDelivered = ({ messageId, deliveredAt } = {}) => {
+      if (!messageId) return;
+
+      setMessages((previous) =>
+        previous.map((message) =>
+          message._id === messageId
+            ? { ...message, deliveredAt }
+            : message
+        )
+      );
+    };
+
+    const handleSeen = ({ readerId, readAt } = {}) => {
+      if (!readerId) return;
+
+      setMessages((previous) =>
+        previous.map((message) => {
+          const isMyMessage =
+            getId(message.sender) === currentUserId;
+
+          const sentToReader =
+            getId(message.receiver) === readerId;
+
+          if (isMyMessage && sentToReader) {
+            return {
+              ...message,
+              deliveredAt: message.deliveredAt || readAt,
+              readAt,
+            };
+          }
+
+          return message;
+        })
+      );
+    };
+
+    const handleTypingStart = ({ userId } = {}) => {
+      if (userId === getId(selectedUserRef.current?._id)) {
+        setTyping(true);
+      }
+    };
+
+    const handleTypingStop = ({ userId } = {}) => {
+      if (userId === getId(selectedUserRef.current?._id)) {
+        setTyping(false);
+      }
+    };
+
+    socket.on("connect", handleConnect);
+    socket.on("disconnect", handleDisconnect);
+    socket.on("presence:list", handlePresenceList);
+    socket.on("presence:online", handleOnline);
+    socket.on("presence:offline", handleOffline);
+    socket.on("message:new", handleNewMessage);
+    socket.on("message:delivered", handleDelivered);
+    socket.on("message:seen", handleSeen);
+    socket.on("typing:start", handleTypingStart);
+    socket.on("typing:stop", handleTypingStop);
+
+    if (socket.connected) {
+      setSocketConnected(true);
+      socket.emit("presence:get");
+    } else {
+      socket.connect();
+    }
+
+    return () => {
+      socket.off("connect", handleConnect);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("presence:list", handlePresenceList);
+      socket.off("presence:online", handleOnline);
+      socket.off("presence:offline", handleOffline);
+      socket.off("message:new", handleNewMessage);
+      socket.off("message:delivered", handleDelivered);
+      socket.off("message:seen", handleSeen);
+      socket.off("typing:start", handleTypingStart);
+      socket.off("typing:stop", handleTypingStop);
+    };
+  }, [currentUserId]);
+
+  // Auto-scroll messages
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({
+      behavior: "smooth",
+    });
+  }, [messages, typing]);
+
+  // Cleanup typing
+  useEffect(() => {
+    return () => {
+      clearTimeout(typingTimeoutRef.current);
+
+      if (selectedUserRef.current?._id) {
+        socket.emit("typing:stop", {
+          receiverId: selectedUserRef.current._id,
+        });
+      }
+    };
+  }, []);
+
+  const handleInputChange = (value) => {
+    setMessageInput(value);
+
+    if (!selectedUser) return;
+
+    if (value.trim()) {
+      socket.emit("typing:start", {
+        receiverId: selectedUser._id,
+      });
+    } else {
+      socket.emit("typing:stop", {
+        receiverId: selectedUser._id,
+      });
+    }
+
+    clearTimeout(typingTimeoutRef.current);
+
+    typingTimeoutRef.current = setTimeout(() => {
+      socket.emit("typing:stop", {
+        receiverId: selectedUser._id,
+      });
+    }, 1200);
+  };
+
+  const handleSendMessage = (event) => {
+    event.preventDefault();
+
+    const content = messageInput.trim();
+
+    if (!content || !selectedUser || sending || !socket.connected) {
+      return;
+    }
 
     setSending(true);
     setError("");
 
-    try {
-      const response = await api.post(
-        `/messages/conversations/${selectedConversation._id}`,
-        { content }
-      );
+    clearTimeout(typingTimeoutRef.current);
 
-      setMessages((previous) => [
-        ...previous,
-        response.data.data,
-      ]);
+    socket.emit("typing:stop", {
+      receiverId: selectedUser._id,
+    });
 
-      setMessageText("");
+    socket.emit(
+      "message:send",
+      {
+        receiverId: selectedUser._id,
+        content,
+      },
+      (response) => {
+        setSending(false);
 
-      await loadConversations();
-      messageInputRef.current?.focus();
-    } catch (err) {
-      setError(
-        err.response?.data?.message || "Message could not be sent."
-      );
-    } finally {
-      setSending(false);
-    }
+        if (!response?.success) {
+          setError(
+            response?.message || "Message could not be sent."
+          );
+          return;
+        }
+
+        const newMessage = response.message;
+
+        setMessages((previous) => {
+          if (previous.some((item) => item._id === newMessage._id)) {
+            return previous;
+          }
+
+          return [...previous, newMessage];
+        });
+
+        setMessageInput("");
+      }
+    );
   };
 
-  const filteredConversations = useMemo(() => {
-    return conversations.filter((conversation) => {
-      const person = getOtherParticipant(conversation);
-      const searchText = search.toLowerCase();
+  const isOnline = (userId) =>
+    onlineUsers.includes(getId(userId));
 
-      return (
-        person?.name?.toLowerCase().includes(searchText) ||
-        conversation.lastMessage?.toLowerCase().includes(searchText)
-      );
-    });
-  }, [conversations, search, currentUserId]);
+  const getPresenceText = (userId) => {
+    const id = getId(userId);
 
-  const filteredTeachers = teachers.filter((teacher) =>
-    teacher.name?.toLowerCase().includes(teacherSearch.toLowerCase())
-  );
+    if (isOnline(id)) return "Online";
 
-  const selectedPerson = selectedConversation
-    ? getOtherParticipant(selectedConversation) ||
-      teachers.find((teacher) =>
-        selectedConversation.participants?.some(
-          (participant) =>
-            String(participant._id || participant.id) ===
-            String(teacher._id)
-        )
-      )
-    : null;
+    return formatLastSeen(lastSeenUsers[id]);
+  };
 
   return (
-    <div className="w-full min-w-0 space-y-5 pb-8">
-
-      {/* PAGE HEADER */}
-
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary dark:bg-primary/15">
-              <MessagesSquare size={20} />
-            </div>
-
+    <div className="flex h-[calc(100dvh-8rem)] min-h-[480px] overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+      {/* User sidebar */}
+      <aside
+        className={`w-full shrink-0 flex-col border-r border-border md:flex md:w-80 lg:w-96 ${
+          selectedUser ? "hidden" : "flex"
+        }`}
+      >
+        <div className="border-b border-border p-5">
+          <div className="mb-4 flex items-center justify-between">
             <div>
-              <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
+              <h1 className="text-xl font-bold text-text-primary">
                 Messages
               </h1>
-              <p className="mt-0.5 text-xs text-text-secondary sm:text-sm">
-                Stay connected with your teachers.
+              <p className="mt-1 text-xs text-text-secondary">
+                Private conversations
               </p>
             </div>
+
+            <span
+              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                socketConnected
+                  ? "bg-green-50 text-green-600"
+                  : "bg-red-50 text-red-500"
+              }`}
+            >
+              <Circle size={8} fill="currentColor" />
+              {socketConnected ? "Connected" : "Offline"}
+            </span>
+          </div>
+
+          <div className="relative">
+            <Search
+              size={18}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
+            />
+
+            <input
+              type="text"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search people..."
+              className="w-full rounded-xl border border-border bg-page py-3 pl-10 pr-4 text-sm text-text-primary outline-none transition focus:border-primary"
+            />
           </div>
         </div>
 
-        <button
-          onClick={() => {
-            setTeacherSearch("");
-            setShowNewChat(true);
-          }}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover sm:w-auto sm:py-2.5"
-        >
-          <Plus size={17} />
-          New Message
-        </button>
-      </div>
-
-      {/* ERROR */}
-
-      {error && (
-        <div className="flex items-start justify-between gap-3 rounded-xl border border-danger/20 bg-danger-light p-3 text-sm text-danger dark:bg-danger/10">
-          <div className="flex min-w-0 items-start gap-2">
-            <MessageCircle size={17} className="mt-0.5 shrink-0" />
-            <span className="break-words">{error}</span>
-          </div>
-
-          <button
-            onClick={() => setError("")}
-            className="shrink-0 rounded-lg p-1 hover:bg-danger/10"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
-      {/* MESSAGES LAYOUT */}
-
-      <div className="grid h-[calc(100dvh-235px)] min-h-[480px] max-h-[850px] min-w-0 grid-cols-1 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)]">
-
-        {/* CONVERSATION SIDEBAR */}
-
-        <div
-          className={`min-h-0 min-w-0 flex-col border-border bg-surface lg:flex lg:border-r ${
-            selectedConversation ? "hidden" : "flex"
-          }`}
-        >
-          {/* SIDEBAR HEADER */}
-
-          <div className="border-b border-border p-4">
-            <div className="mb-4 flex items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-bold text-text-primary">
-                  All Conversations
-                </h2>
-                <p className="mt-1 text-xs text-text-secondary">
-                  {conversations.length} conversations
-                </p>
-              </div>
-
-              <button
-                onClick={loadConversations}
-                title="Refresh conversations"
-                className="rounded-lg border border-border p-2 text-text-secondary transition hover:bg-page hover:text-primary"
-              >
-                <RefreshCw size={16} />
-              </button>
-            </div>
-
-            <div className="relative">
-              <Search
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
-              />
-
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search conversations..."
-                className="w-full rounded-xl border border-border bg-page py-2.5 pl-9 pr-3 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10"
+        <div className="flex-1 overflow-y-auto">
+          {loadingUsers ? (
+            <div className="flex justify-center py-12">
+              <LoaderCircle
+                className="animate-spin text-primary"
+                size={26}
               />
             </div>
-          </div>
+          ) : users.length === 0 ? (
+            <div className="px-5 py-12 text-center">
+              <UsersIcon />
+              <p className="mt-3 text-sm font-semibold text-text-primary">
+                No users found
+              </p>
+              <p className="mt-1 text-xs text-text-secondary">
+                Try another search.
+              </p>
+            </div>
+          ) : (
+            users.map((person) => {
+              const personId = getId(person._id || person.id);
+              const active = selectedUser?._id === personId;
+              const online = isOnline(personId);
 
-          {/* CONVERSATION LIST */}
-
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {loading ? (
-              <div className="flex h-48 items-center justify-center">
-                <LoaderCircle
-                  className="animate-spin text-primary"
-                  size={25}
-                />
-              </div>
-            ) : filteredConversations.length === 0 ? (
-              <div className="flex flex-col items-center px-5 py-14 text-center">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary-light text-primary dark:bg-primary/15">
-                  <MessageCircle size={25} />
-                </div>
-
-                <p className="mt-4 text-sm font-semibold text-text-primary">
-                  No conversations yet
-                </p>
-
-                <p className="mt-1 text-xs leading-5 text-text-secondary">
-                  Start a new conversation with your teacher.
-                </p>
-
+              return (
                 <button
-                  onClick={() => setShowNewChat(true)}
-                  className="mt-4 text-xs font-semibold text-primary hover:underline"
+                  key={personId}
+                  type="button"
+                  onClick={() => openConversation(person)}
+                  className={`flex w-full items-center gap-3 border-b border-border/50 px-4 py-4 text-left transition hover:bg-page ${
+                    active ? "bg-primary-light" : ""
+                  }`}
                 >
-                  Start a conversation
+                  <div className="relative shrink-0">
+                    {person.avatar ? (
+                      <img
+                        src={person.avatar}
+                        alt={person.name}
+                        className="h-11 w-11 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-light text-sm font-bold text-primary">
+                        {person.name?.charAt(0)?.toUpperCase() || "U"}
+                      </div>
+                    )}
+
+                    <span
+                      className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-surface ${
+                        online ? "bg-green-500" : "bg-gray-400"
+                      }`}
+                    />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-text-primary">
+                      {person.name}
+                    </p>
+                    <p className="mt-1 truncate text-xs capitalize text-text-secondary">
+                      {person.role}
+                      {online
+                        ? " · Online"
+                        : ` · ${getPresenceText(personId)}`}
+                    </p>
+                  </div>
                 </button>
+              );
+            })
+          )}
+        </div>
+      </aside>
+
+      {/* Conversation */}
+      <section
+        className={`min-w-0 flex-1 flex-col ${
+          selectedUser ? "flex" : "hidden md:flex"
+        }`}
+      >
+        {!selectedUser ? (
+          <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+            <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-primary-light text-primary">
+              <MessageCircle size={36} />
+            </div>
+
+            <h2 className="mt-5 text-lg font-bold text-text-primary">
+              Your messages
+            </h2>
+
+            <p className="mt-2 max-w-xs text-sm leading-6 text-text-secondary">
+              Select a person from the list to start a private conversation.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-3 border-b border-border px-4 py-4 sm:px-6">
+              <button
+                type="button"
+                onClick={() => {
+                  conversationRequestRef.current++;
+                  setSelectedUser(null);
+                  setMessages([]);
+                  setTyping(false);
+                }}
+                className="rounded-lg p-2 text-text-secondary hover:bg-page md:hidden"
+                aria-label="Back to users"
+              >
+                <ArrowLeft size={20} />
+              </button>
+
+              {selectedUser.avatar ? (
+                <img
+                  src={selectedUser.avatar}
+                  alt={selectedUser.name}
+                  className="h-10 w-10 rounded-full object-cover"
+                />
+              ) : (
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-light font-bold text-primary">
+                  {selectedUser.name?.charAt(0)?.toUpperCase()}
+                </div>
+              )}
+
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-text-primary">
+                  {selectedUser.name}
+                </p>
+                <p className="mt-1 text-xs text-text-secondary">
+                  {typing
+                    ? "Typing..."
+                    : getPresenceText(selectedUser._id)}
+                </p>
               </div>
-            ) : (
-              filteredConversations.map((conversation) => {
-                const person = getOtherParticipant(conversation);
-                const unread = getUnreadCount(conversation);
-                const isSelected =
-                  selectedConversation?._id === conversation._id;
 
-                return (
-                  <button
-                    key={conversation._id}
-                    onClick={() => openConversation(conversation)}
-                    className={`flex w-full min-w-0 items-center gap-3 border-b border-border/70 p-4 text-left transition ${
-                      isSelected
-                        ? "bg-primary-light/70 dark:bg-primary/10"
-                        : "hover:bg-page"
-                    }`}
-                  >
-                    <Avatar person={person} size="lg" />
+              <div className="hidden items-center gap-1.5 rounded-full bg-orange-50 px-3 py-2 text-xs font-medium text-orange-600 sm:flex">
+                <Clock3 size={14} />
+                24-hour expiry
+              </div>
+            </div>
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate text-sm font-semibold text-text-primary">
-                          {person?.name || "Unknown User"}
+            <div className="flex-1 space-y-4 overflow-y-auto bg-page/50 px-4 py-5 sm:px-6">
+              {loadingMessages ? (
+                <div className="flex h-full items-center justify-center">
+                  <LoaderCircle
+                    size={28}
+                    className="animate-spin text-primary"
+                  />
+                </div>
+              ) : messages.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center text-center">
+                  <MessageCircle
+                    size={34}
+                    className="text-text-secondary"
+                  />
+                  <p className="mt-3 text-sm font-semibold text-text-primary">
+                    No messages yet
+                  </p>
+                  <p className="mt-1 text-xs text-text-secondary">
+                    Send a message to start chatting.
+                  </p>
+                </div>
+              ) : (
+                messages.map((message) => {
+                  const isMine =
+                    getId(message.sender) === currentUserId;
+
+                  return (
+                    <div
+                      key={message._id}
+                      className={`flex ${
+                        isMine ? "justify-end" : "justify-start"
+                      }`}
+                    >
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[70%] ${
+                          isMine
+                            ? "rounded-br-md bg-primary text-white"
+                            : "rounded-bl-md border border-border bg-surface text-text-primary"
+                        }`}
+                      >
+                        <p className="whitespace-pre-wrap break-words text-sm leading-6">
+                          {message.content}
                         </p>
 
-                        {unread > 0 && (
-                          <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-bold text-white">
-                            {unread > 99 ? "99+" : unread}
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="mt-1 truncate text-xs text-text-secondary">
-                        {conversation.lastMessage || "Start chatting"}
-                      </p>
-
-                      <p className="mt-1 text-[10px] capitalize text-primary">
-                        {person?.role || "User"}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-
-          {/* SIDEBAR FOOTER */}
-
-          <div className="border-t border-border bg-page/70 px-4 py-3">
-            <div className="flex items-center gap-2 text-xs text-text-secondary">
-              <Users size={15} />
-              <span>Connect with your teachers</span>
-            </div>
-          </div>
-        </div>
-
-        {/* CHAT AREA */}
-
-        <div
-          className={`min-h-0 min-w-0 flex-col bg-page/50 ${
-            selectedConversation ? "flex" : "hidden lg:flex"
-          }`}
-        >
-          {selectedConversation ? (
-            <>
-              {/* CHAT HEADER */}
-
-              <div className="flex min-w-0 items-center gap-3 border-b border-border bg-surface px-3 py-3 sm:px-5">
-                <button
-                  onClick={() => setSelectedConversation(null)}
-                  className="rounded-lg p-2 text-text-secondary transition hover:bg-page lg:hidden"
-                  title="Back to conversations"
-                >
-                  <ArrowLeft size={19} />
-                </button>
-
-                <Avatar person={selectedPerson} />
-
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-text-primary">
-                    {selectedPerson?.name || "Conversation"}
-                  </p>
-                  <p className="mt-0.5 text-xs capitalize text-text-secondary">
-                    {selectedPerson?.role || "User"}
-                  </p>
-                </div>
-
-                <div className="hidden items-center gap-2 rounded-full bg-success-light px-3 py-1.5 text-[11px] font-medium text-success dark:bg-success/10 sm:flex">
-                  <span className="h-1.5 w-1.5 rounded-full bg-success" />
-                  Conversation
-                </div>
-              </div>
-
-              {/* CHAT MESSAGES */}
-
-              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-5 lg:p-6">
-                <div className="mx-auto max-w-2xl">
-                  {messageLoading ? (
-                    <div className="flex h-48 items-center justify-center">
-                      <LoaderCircle
-                        className="animate-spin text-primary"
-                        size={25}
-                      />
-                    </div>
-                  ) : messages.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-16 text-center">
-                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-light text-primary dark:bg-primary/15">
-                        <MessageCircle size={29} />
-                      </div>
-
-                      <h3 className="mt-4 text-sm font-bold text-text-primary">
-                        No messages yet
-                      </h3>
-
-                      <p className="mt-1 text-xs text-text-secondary">
-                        Send the first message to start chatting.
-                      </p>
-                    </div>
-                  ) : (
-                    messages.map((message) => {
-                      const isMine =
-                        String(
-                          message.sender?._id || message.sender
-                        ) === String(currentUserId);
-
-                      return (
                         <div
-                          key={message._id}
-                          className={`mb-4 flex ${
-                            isMine ? "justify-end" : "justify-start"
+                          className={`mt-2 flex items-center justify-end gap-1.5 text-[10px] ${
+                            isMine
+                              ? "text-white/75"
+                              : "text-text-secondary"
                           }`}
                         >
-                          <div
-                            className={`max-w-[88%] rounded-2xl px-3.5 py-3 shadow-sm sm:max-w-[75%] sm:px-4 ${
-                              isMine
-                                ? "rounded-br-sm bg-primary text-white"
-                                : "rounded-bl-sm border border-border bg-surface text-text-primary"
-                            }`}
-                          >
-                            <p className="whitespace-pre-wrap break-words text-sm leading-6">
-                              {message.content}
-                            </p>
+                          <span>{formatTime(message.createdAt)}</span>
 
-                            <div
-                              className={`mt-2 flex items-center justify-end gap-1 text-[10px] ${
-                                isMine
-                                  ? "text-white/70"
-                                  : "text-text-secondary"
-                              }`}
-                            >
-                              {new Date(
-                                message.createdAt
-                              ).toLocaleTimeString([], {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-
-                              {isMine &&
-                                (message.isRead ? (
-                                  <CheckCheck size={13} />
-                                ) : (
-                                  <Check size={13} />
-                                ))}
-                            </div>
-                          </div>
+                          {isMine && (
+                            <>
+                              {message.readAt ? (
+                                <CheckCheck
+                                  size={15}
+                                  className="text-sky-300"
+                                  aria-label="Seen"
+                                  title="Seen"
+                                />
+                              ) : message.deliveredAt ? (
+                                <CheckCheck
+                                  size={15}
+                                  aria-label="Delivered"
+                                  title="Delivered"
+                                />
+                              ) : (
+                                <Check
+                                  size={13}
+                                  aria-label="Sent"
+                                  title="Sent"
+                                />
+                              )}
+                            </>
+                          )}
                         </div>
-                      );
-                    })
-                  )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+
+              {typing && (
+                <div className="flex justify-start">
+                  <div className="rounded-2xl rounded-bl-md border border-border bg-surface px-4 py-3 text-xs text-text-secondary">
+                    Typing...
+                  </div>
                 </div>
+              )}
 
-                <div ref={bottomRef} />
+              <div ref={messagesEndRef} />
+            </div>
+
+            {error && (
+              <div className="flex items-center gap-2 border-t border-border bg-red-50 px-4 py-2 text-xs text-red-600">
+                <AlertCircle size={15} />
+                {error}
               </div>
+            )}
 
-              {/* MESSAGE INPUT */}
+            <form
+              onSubmit={handleSendMessage}
+              className="border-t border-border bg-surface p-3 sm:p-4"
+            >
+              {!socketConnected && (
+                <p className="mb-2 text-xs text-red-500">
+                  Reconnecting to messaging server...
+                </p>
+              )}
 
-              <form
-                onSubmit={sendMessage}
-                className="flex items-center gap-2 border-t border-border bg-surface p-3 sm:gap-3 sm:p-4"
-              >
-                <input
-                  ref={messageInputRef}
-                  value={messageText}
-                  onChange={(e) => setMessageText(e.target.value)}
+              <div className="flex items-end gap-2">
+                <textarea
+                  value={messageInput}
+                  onChange={(event) =>
+                    handleInputChange(event.target.value)
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      handleSendMessage(event);
+                    }
+                  }}
                   placeholder="Write a message..."
+                  rows={1}
                   maxLength={5000}
-                  className="min-w-0 flex-1 rounded-xl border border-border bg-page px-3 py-3 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10 sm:px-4"
+                  className="max-h-32 min-h-12 flex-1 resize-y rounded-xl border border-border bg-page px-4 py-3 text-sm text-text-primary outline-none transition focus:border-primary"
                 />
 
                 <button
                   type="submit"
-                  disabled={!messageText.trim() || sending}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-sm transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-                  title="Send message"
+                  disabled={
+                    !messageInput.trim() ||
+                    sending ||
+                    !socketConnected
+                  }
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label="Send message"
                 >
                   {sending ? (
-                    <LoaderCircle size={18} className="animate-spin" />
+                    <LoaderCircle
+                      size={19}
+                      className="animate-spin"
+                    />
                   ) : (
-                    <Send size={18} />
+                    <Send size={19} />
                   )}
                 </button>
-              </form>
-            </>
-          ) : (
-            <div className="hidden flex-1 flex-col items-center justify-center p-8 text-center lg:flex">
-              <div className="flex h-20 w-20 items-center justify-center rounded-3xl bg-primary-light text-primary dark:bg-primary/15">
-                <MessagesSquare size={36} />
               </div>
 
-              <h3 className="mt-5 text-lg font-bold text-text-primary">
-                Your Messages
-              </h3>
-
-              <p className="mt-2 max-w-sm text-sm leading-6 text-text-secondary">
-                Select a conversation from the sidebar or start a new chat
-                with your teacher.
-              </p>
-
-              <button
-                onClick={() => setShowNewChat(true)}
-                className="mt-6 flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
-              >
-                <Plus size={17} />
-                Start a Conversation
-                <ArrowUpRight size={15} />
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* NEW CONVERSATION MODAL */}
-
-      {showNewChat && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm sm:p-5"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setShowNewChat(false);
-            }
-          }}
-        >
-          <div className="flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-2xl">
-            {/* MODAL HEADER */}
-
-            <div className="flex items-center justify-between border-b border-border p-4 sm:p-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light text-primary dark:bg-primary/15">
-                  <MessageCircle size={19} />
-                </div>
-
-                <div>
-                  <h3 className="text-sm font-bold text-text-primary">
-                    New Conversation
-                  </h3>
-                  <p className="mt-1 text-xs text-text-secondary">
-                    Choose a teacher to start chatting.
-                  </p>
-                </div>
+              <div className="mt-2 flex items-center justify-between px-1">
+                <p className="text-[10px] text-text-secondary">
+                  Messages automatically expire after 24 hours.
+                </p>
+                <span className="text-[10px] text-text-secondary">
+                  {messageInput.length}/5000
+                </span>
               </div>
+            </form>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
 
-              <button
-                onClick={() => setShowNewChat(false)}
-                className="rounded-lg p-2 text-text-secondary transition hover:bg-page"
-              >
-                <X size={19} />
-              </button>
-            </div>
-
-            {/* TEACHER SEARCH */}
-
-            <div className="p-4">
-              <div className="relative">
-                <Search
-                  size={16}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary"
-                />
-
-                <input
-                  value={teacherSearch}
-                  onChange={(e) => setTeacherSearch(e.target.value)}
-                  placeholder="Search teachers..."
-                  autoFocus
-                  className="w-full rounded-xl border border-border bg-page py-3 pl-9 pr-3 text-sm text-text-primary outline-none transition placeholder:text-text-secondary focus:border-primary focus:ring-2 focus:ring-primary/10"
-                />
-              </div>
-            </div>
-
-            {/* TEACHER LIST */}
-
-            <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-              {filteredTeachers.length === 0 ? (
-                <div className="flex flex-col items-center py-10 text-center">
-                  <Users size={30} className="text-text-secondary" />
-                  <p className="mt-3 text-sm font-semibold text-text-primary">
-                    No teachers found
-                  </p>
-                  <p className="mt-1 text-xs text-text-secondary">
-                    Try searching with another name.
-                  </p>
-                </div>
-              ) : (
-                filteredTeachers.map((teacher) => (
-                  <button
-                    key={teacher._id}
-                    onClick={() => startConversation(teacher._id)}
-                    className="flex w-full items-center gap-3 rounded-xl p-3 text-left transition hover:bg-page"
-                  >
-                    <Avatar person={teacher} size="md" />
-
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-text-primary">
-                        {teacher.name}
-                      </p>
-                      <p className="mt-1 truncate text-xs text-text-secondary">
-                        {teacher.email}
-                      </p>
-                    </div>
-
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-light text-primary dark:bg-primary/15">
-                      <MessageCircle size={17} />
-                    </div>
-                  </button>
-                ))
-              )}
-            </div>
-
-            {/* MODAL FOOTER */}
-
-            <div className="border-t border-border bg-page/60 p-3">
-              <p className="text-center text-[11px] text-text-secondary">
-                Select a teacher to open a conversation.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+function UsersIcon() {
+  return (
+    <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-page text-text-secondary">
+      <MessageCircle size={23} />
     </div>
   );
 }
