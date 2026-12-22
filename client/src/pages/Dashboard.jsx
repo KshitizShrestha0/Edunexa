@@ -21,6 +21,8 @@ import {
   Plus,
   Sigma,
   Percent,
+  Sparkles,
+  ArrowRight,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -36,8 +38,13 @@ import {
 } from "recharts";
 import { getDashboardData } from "../services/dashboardService";
 
+/* ---------------------------------- */
+/* Helpers */
+/* ---------------------------------- */
+
 const formatDate = (value) => {
   if (!value) return "No date";
+
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "No date";
 
@@ -55,32 +62,32 @@ const percentOf = (value, total) =>
   total ? Math.round((value / total) * 100) : 0;
 
 const cardClass =
-  "min-w-0 rounded-3xl border border-border/60 bg-surface p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_rgba(15,23,42,0.05)]";
-
-const hatchOverlay =
-  "repeating-linear-gradient(135deg, rgba(255,255,255,0.32) 0px, rgba(255,255,255,0.32) 2px, transparent 2px, transparent 6px)";
+  "min-w-0 rounded-2xl border border-border bg-surface p-5 shadow-sm transition-shadow duration-200 hover:shadow-md sm:p-6";
 
 const pillTooltip = (renderText) => ({ active, payload }) => {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-full border border-border/60 bg-surface px-3 py-1.5 text-[11px] font-medium text-text-primary shadow-lg">
+    <div className="rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-text-primary shadow-lg">
       {renderText(payload[0].payload)}
     </div>
   );
 };
 
-function HatchBar({ percent, color, tint }) {
+/* ---------------------------------- */
+/* Reusable Components */
+/* ---------------------------------- */
+
+function ProgressBar({ percent, color = "#155EEF" }) {
   const width = Math.min(100, Math.max(0, Number(percent) || 0));
 
   return (
-    <div className="h-2.5 w-full overflow-hidden rounded-full bg-page">
+    <div className="h-2 w-full overflow-hidden rounded-full bg-page">
       <div
         className="h-full rounded-full transition-all duration-500"
         style={{
           width: `${width}%`,
-          backgroundColor: tint,
-          backgroundImage: `repeating-linear-gradient(135deg, ${color} 0px, ${color} 2px, transparent 2px, transparent 5px)`,
+          backgroundColor: color,
         }}
       />
     </div>
@@ -91,11 +98,14 @@ function CardHeader({ title, subtitle, onOpen, children }) {
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-lg font-semibold tracking-tight text-text-primary">
+        <h2 className="text-base font-bold tracking-tight text-text-primary sm:text-lg">
           {title}
         </h2>
+
         {subtitle && (
-          <p className="mt-0.5 text-xs text-text-secondary">{subtitle}</p>
+          <p className="mt-1 text-xs leading-relaxed text-text-secondary">
+            {subtitle}
+          </p>
         )}
       </div>
 
@@ -106,7 +116,7 @@ function CardHeader({ title, subtitle, onOpen, children }) {
           <button
             onClick={onOpen}
             aria-label={`Open ${title}`}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-light text-primary transition hover:bg-primary hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface text-text-secondary transition hover:border-primary hover:bg-primary hover:text-white"
           >
             <ArrowUpRight size={16} />
           </button>
@@ -123,33 +133,32 @@ function StatCard({
   badgeTone = "text-text-secondary",
   detail,
   icon: Icon,
-  gradient,
   onOpen,
 }) {
   return (
-    <div className={`${cardClass} flex flex-col justify-between`}>
-      <div className="flex items-start justify-between gap-3">
+    <div
+      onClick={onOpen}
+      className={`${cardClass} group cursor-pointer`}
+    >
+      <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-white shadow-sm">
-            <Icon size={19} strokeWidth={1.9} />
-          </span>
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary transition group-hover:bg-primary group-hover:text-white">
+            <Icon size={20} strokeWidth={1.9} />
+          </div>
 
-          <span className="text-sm font-medium leading-tight text-text-primary">
+          <p className="text-sm font-semibold text-text-secondary">
             {title}
-          </span>
+          </p>
         </div>
 
-        <button
-          onClick={onOpen}
-          aria-label={`Open ${title}`}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary transition hover:bg-primary hover:text-white"
-        >
-          <ArrowUpRight size={17} />
-        </button>
+        <ArrowUpRight
+          size={17}
+          className="shrink-0 text-text-muted transition group-hover:text-primary"
+        />
       </div>
 
-      <div className="mt-5 flex items-end gap-2">
-        <p className="text-5xl font-medium tracking-tight text-text-primary">
+      <div className="mt-6 flex items-end gap-2">
+        <p className="text-4xl font-bold tracking-tight text-text-primary sm:text-5xl">
           {value}
         </p>
 
@@ -160,17 +169,8 @@ function StatCard({
         )}
       </div>
 
-      <div className="mt-5 flex items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-xs text-text-secondary">
-          {detail}
-        </p>
-
-        <button
-          onClick={onOpen}
-          className="shrink-0 rounded-full border border-border/60 px-3 py-1.5 text-[11px] font-semibold text-text-secondary transition hover:bg-primary-light hover:text-primary"
-        >
-          View all
-        </button>
+      <div className="mt-4 border-t border-border pt-3">
+        <p className="text-xs text-text-secondary">{detail}</p>
       </div>
     </div>
   );
@@ -179,10 +179,13 @@ function StatCard({
 function EmptyState({ icon: Icon, message }) {
   return (
     <div className="flex flex-col items-center justify-center px-3 py-10 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-light text-primary">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-light text-primary">
         <Icon size={21} />
       </div>
-      <p className="mt-3 text-sm text-text-secondary">{message}</p>
+
+      <p className="mt-3 text-sm font-medium text-text-secondary">
+        {message}
+      </p>
     </div>
   );
 }
@@ -200,7 +203,7 @@ function StatusBadge({ status }) {
 
   return (
     <span
-      className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+      className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-semibold capitalize ${
         styles[value] || "bg-page text-text-secondary"
       }`}
     >
@@ -208,6 +211,10 @@ function StatusBadge({ status }) {
     </span>
   );
 }
+
+/* ---------------------------------- */
+/* Dashboard */
+/* ---------------------------------- */
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -240,23 +247,27 @@ function Dashboard() {
     loadDashboard();
   }, []);
 
+  /* Loading */
+
   if (loading) {
     return (
-      <div className="min-w-0 space-y-6">
-        <div className="h-24 animate-pulse rounded-3xl bg-border" />
+      <div className="mx-auto w-full max-w-[1500px] space-y-6">
+        <div className="h-36 animate-pulse rounded-2xl bg-border" />
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[1, 2, 3, 4].map((item) => (
             <div
               key={item}
-              className="h-44 animate-pulse rounded-3xl bg-border"
+              className="h-44 animate-pulse rounded-2xl bg-border"
             />
           ))}
         </div>
+
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {[1, 2, 3].map((item) => (
             <div
               key={item}
-              className="h-80 animate-pulse rounded-3xl bg-border"
+              className="h-80 animate-pulse rounded-2xl bg-border"
             />
           ))}
         </div>
@@ -264,25 +275,35 @@ function Dashboard() {
     );
   }
 
+  /* Error */
+
   if (error) {
     return (
-      <div className="rounded-3xl border border-danger/20 bg-surface p-6 text-center sm:p-10">
-        <AlertCircle className="mx-auto text-danger" size={30} />
-        <h2 className="mt-3 font-semibold text-text-primary">
+      <div className="rounded-2xl border border-danger/20 bg-surface p-8 text-center sm:p-12">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-danger-light text-danger">
+          <AlertCircle size={27} />
+        </div>
+
+        <h2 className="mt-4 text-lg font-bold text-text-primary">
           Unable to load dashboard
         </h2>
-        <p className="mt-2 break-words text-sm text-text-secondary">
+
+        <p className="mt-2 text-sm text-text-secondary">
           {error}
         </p>
+
         <button
           onClick={() => loadDashboard()}
-          className="mt-5 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-white transition hover:bg-primary-hover"
+          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover"
         >
+          <RefreshCw size={15} />
           Try again
         </button>
       </div>
     );
   }
+
+  /* Data */
 
   const tasks = data?.tasks || [];
   const exams = data?.exams || [];
@@ -321,7 +342,8 @@ function Dashboard() {
   const recentTasks = [...tasks]
     .sort(
       (a, b) =>
-        new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+        new Date(b.createdAt || 0) -
+        new Date(a.createdAt || 0)
     )
     .slice(0, 5);
 
@@ -335,7 +357,8 @@ function Dashboard() {
   const recentNotes = [...notes]
     .sort(
       (a, b) =>
-        new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)
+        new Date(b.updatedAt || 0) -
+        new Date(a.updatedAt || 0)
     )
     .slice(0, 4);
 
@@ -351,56 +374,38 @@ function Dashboard() {
     year: "numeric",
   });
 
-  const maxAssignment = Math.max(
-    pendingAssignments,
-    lateAssignments,
-    submittedAssignments,
-    1
-  );
-
-  const blockHeight = (count) => `${28 + (count / maxAssignment) * 62}%`;
-
-  const assignmentBlocks = [
-    {
-      key: "pending",
-      label: "Pending",
-      count: pendingAssignments,
-      gradient: "from-teal-400 to-teal-600",
-      left: "0%",
-      width: "46%",
-      z: 10,
-    },
-    {
-      key: "late",
-      label: "Late",
-      count: lateAssignments,
-      gradient: "from-cyan-500 to-teal-700",
-      left: "27%",
-      width: "40%",
-      z: 20,
-    },
-    {
-      key: "submitted",
-      label: "Submitted",
-      count: submittedAssignments,
-      gradient: "from-emerald-400 to-teal-600",
-      left: "56%",
-      width: "44%",
-      z: 15,
-    },
-  ];
+  /* Task chart */
 
   const taskStatusData = [
-    { name: "Completed", value: completedTasks, color: "#087E78", tint: "#BCE8E2" },
-    { name: "In progress", value: inProgressTasks, color: "#14B8A6", tint: "#CCFBF1" },
-    { name: "Pending", value: pendingTasks, color: "#64748B", tint: "#CBD5E1" },
+    {
+      name: "Completed",
+      value: completedTasks,
+      color: "#16A34A",
+      tint: "#DCFCE7",
+    },
+    {
+      name: "In progress",
+      value: inProgressTasks,
+      color: "#155EEF",
+      tint: "#DBEAFE",
+    },
+    {
+      name: "Pending",
+      value: pendingTasks,
+      color: "#94A3B8",
+      tint: "#E2E8F0",
+    },
   ];
 
-  const donutHasData = taskStatusData.some((item) => item.value > 0);
+  const donutHasData = taskStatusData.some(
+    (item) => item.value > 0
+  );
 
   const donutData = donutHasData
     ? taskStatusData
     : [{ name: "No tasks", value: 1, color: "#E2E8F0" }];
+
+  /* Weekly activity */
 
   const weeklyActivity = Array.from({ length: 7 }, (_, index) => {
     const date = new Date();
@@ -409,7 +414,9 @@ function Dashboard() {
 
     return {
       key: date.toDateString(),
-      label: date.toLocaleDateString("en-US", { weekday: "short" }),
+      label: date.toLocaleDateString("en-US", {
+        weekday: "short",
+      }),
       tasks: 0,
       notes: 0,
     };
@@ -419,7 +426,8 @@ function Dashboard() {
     if (!task.createdAt) return;
 
     const row = weeklyActivity.find(
-      (item) => item.key === new Date(task.createdAt).toDateString()
+      (item) =>
+        item.key === new Date(task.createdAt).toDateString()
     );
 
     if (row) row.tasks += 1;
@@ -429,14 +437,24 @@ function Dashboard() {
     if (!note.updatedAt) return;
 
     const row = weeklyActivity.find(
-      (item) => item.key === new Date(note.updatedAt).toDateString()
+      (item) =>
+        item.key === new Date(note.updatedAt).toDateString()
     );
 
     if (row) row.notes += 1;
   });
 
-  const weekTasks = weeklyActivity.reduce((sum, item) => sum + item.tasks, 0);
-  const weekNotes = weeklyActivity.reduce((sum, item) => sum + item.notes, 0);
+  const weekTasks = weeklyActivity.reduce(
+    (sum, item) => sum + item.tasks,
+    0
+  );
+
+  const weekNotes = weeklyActivity.reduce(
+    (sum, item) => sum + item.notes,
+    0
+  );
+
+  /* Finance */
 
   const totalIncome = Number(expenses.totalIncome) || 0;
   const totalExpenses = Number(expenses.totalExpenses) || 0;
@@ -444,64 +462,73 @@ function Dashboard() {
   const maxMoney = Math.max(totalIncome, totalExpenses, 1);
 
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1500px] space-y-5 pb-8 sm:space-y-6">
+    <div className="mx-auto w-full min-w-0 max-w-[1500px] space-y-6 pb-8">
 
-      {/* Dashboard heading */}
-      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary-light px-3 py-1.5">
-            <GraduationCap size={15} className="text-primary" />
-            <span className="text-xs font-semibold text-primary">
-              Edunexa   Portal
-            </span>
+      {/* Header */}
+
+      <section className="relative overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-primary-light opacity-70 blur-3xl" />
+
+        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="min-w-0">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-primary/15 bg-primary-light px-3 py-1.5">
+              <GraduationCap size={16} className="text-primary" />
+              <span className="text-xs font-bold tracking-wide text-primary">
+                EDUNEXA STUDENT PORTAL
+              </span>
+            </div>
+
+            <p className="text-sm font-medium text-text-secondary">
+              {today}
+            </p>
+
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-text-primary sm:text-3xl lg:text-4xl">
+              Welcome back!
+            </h1>
+
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-text-secondary">
+              Here's your academic overview. Stay organized,
+              track your progress and keep moving forward.
+            </p>
           </div>
 
-          <p className="text-sm text-text-secondary">{today}</p>
+          <div className="relative flex flex-wrap gap-3">
+            <button
+              onClick={() => navigate("/timetable")}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold text-text-primary transition hover:border-primary hover:bg-primary-light hover:text-primary"
+            >
+              <CalendarDays size={17} />
+              Timetable
+            </button>
 
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">
-            Welcome back, here's your overview
-          </h1>
-
-          <p className="mt-2 text-sm text-text-secondary">
-            Keep track of your learning, tasks and academic progress.
-          </p>
+            <button
+              onClick={() => navigate("/notes")}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover"
+            >
+              <Plus size={17} />
+              New note
+            </button>
+          </div>
         </div>
+      </section>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => navigate("/timetable")}
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-border/60 bg-surface px-5 py-3 text-sm font-semibold text-text-primary shadow-sm transition hover:border-primary/30 hover:bg-primary-light hover:text-primary"
-          >
-            <CalendarDays size={16} />
-            Timetable
-          </button>
+      {/* Stats */}
 
-          <button
-            onClick={() => navigate("/notes")}
-            className="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover"
-          >
-            <Plus size={16} />
-            New note
-          </button>
-        </div>
-      </div>
-
-      {/* Row 1: stat cards */}
       <section className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          title="Total tasks"
+          title="Total Tasks"
           value={tasks.length}
           badge={`${pendingTasks} pending`}
           badgeTone="text-amber-600"
-          detail="Tasks you are tracking"
+          detail="Tasks you are currently tracking"
           icon={CheckSquare}
           onOpen={() => navigate("/tasks")}
         />
 
         <StatCard
-          title="Upcoming exams"
+          title="Upcoming Exams"
           value={upcomingExams.length}
-          detail="Scheduled examinations"
+          detail="Your scheduled examinations"
           icon={CalendarDays}
           onOpen={() => navigate("/exams")}
         />
@@ -511,118 +538,139 @@ function Dashboard() {
           value={assignments.length}
           badge={`${pendingAssignments} pending`}
           badgeTone="text-amber-600"
-          detail={`${submittedAssignments} submitted so far`}
+          detail={`${submittedAssignments} assignments submitted`}
           icon={ClipboardList}
           onOpen={() => navigate("/assignments")}
         />
 
         <StatCard
-          title="Study notes"
+          title="Study Notes"
           value={notes.length}
-          detail="Saved study resources"
+          detail="Your saved learning resources"
           icon={BookOpen}
           onOpen={() => navigate("/notes")}
         />
       </section>
 
-      {/* Row 2 */}
+      {/* Analytics */}
+
       <section className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
 
-        {/* Assignment progress */}
-        <div className={cardClass}>
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="text-lg font-semibold tracking-tight text-text-primary">
-                Assignment Progress
-              </h2>
+        {/* Assignment Progress */}
 
-              <p className="mt-5 text-6xl font-semibold tracking-tight text-text-primary">
+        <div className={cardClass}>
+          <CardHeader
+            title="Assignment Progress"
+            subtitle="Your submission overview"
+            onOpen={() => navigate("/assignments")}
+          />
+
+          <div className="mt-6 flex items-end justify-between gap-3">
+            <div>
+              <p className="text-5xl font-bold tracking-tight text-primary">
                 {submittedPercentage}%
               </p>
-
-              <p className="mt-1 text-xs text-text-secondary">
-                {submittedAssignments} of {assignments.length} submitted
+              <p className="mt-2 text-xs text-text-secondary">
+                Overall completion
               </p>
             </div>
 
-            <div className="shrink-0 space-y-2.5">
-              {assignmentBlocks.map((block) => (
-                <div key={block.key} className="flex items-center gap-2">
-                  <span
-                    className={`h-6 w-6 shrink-0 rounded-lg bg-gradient-to-br ${block.gradient}`}
-                  />
-
-                  <div className="leading-tight">
-                    <p className="text-[10px] text-text-secondary">
-                      {block.label}
-                    </p>
-                    <p className="text-sm font-semibold text-text-primary">
-                      {percentOf(block.count, assignments.length)}%
-                    </p>
-                  </div>
-                </div>
-              ))}
+            <div className="rounded-xl bg-primary-light p-3 text-primary">
+              <ClipboardList size={24} />
             </div>
           </div>
 
-          <div className="relative mt-5 h-48">
-            {assignmentBlocks.map((block) => (
-              <div
-                key={block.key}
-                className={`absolute bottom-0 overflow-hidden rounded-2xl bg-gradient-to-br ${block.gradient} shadow-lg transition-all duration-500`}
-                style={{
-                  left: block.left,
-                  width: block.width,
-                  height: blockHeight(block.count),
-                  zIndex: block.z,
-                }}
-              >
-                <div
-                  className="absolute inset-0"
-                  style={{ backgroundImage: hatchOverlay }}
+          <div className="mt-6">
+            <ProgressBar percent={submittedPercentage} />
+          </div>
+
+          <div className="mt-6 space-y-5">
+            {[
+              {
+                label: "Submitted",
+                count: submittedAssignments,
+                color: "#16A34A",
+                bg: "bg-success-light",
+              },
+              {
+                label: "Pending",
+                count: pendingAssignments,
+                color: "#F59E0B",
+                bg: "bg-warning-light",
+              },
+              {
+                label: "Late",
+                count: lateAssignments,
+                color: "#DC2626",
+                bg: "bg-danger-light",
+              },
+            ].map((item) => (
+              <div key={item.label}>
+                <div className="mb-2 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span className="text-sm text-text-secondary">
+                      {item.label}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-bold text-text-primary">
+                      {item.count}
+                    </span>
+                    <span className="text-xs text-text-muted">
+                      {percentOf(item.count, assignments.length)}%
+                    </span>
+                  </div>
+                </div>
+
+                <ProgressBar
+                  percent={percentOf(item.count, assignments.length)}
+                  color={item.color}
                 />
-
-                <div className="absolute inset-x-2 bottom-2 h-[38%] rounded-xl bg-white/15" />
-
-                <span className="absolute left-2 top-2 rounded-md bg-white/30 px-1.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
-                  {block.count}
-                </span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Task status */}
+        {/* Task Status */}
+
         <div className={cardClass}>
-          <CardHeader title="Task Status" subtitle="Breakdown of all your tasks">
-            <div className="flex gap-1 rounded-full bg-page p-1">
+          <CardHeader
+            title="Task Status"
+            subtitle="Breakdown of all your tasks"
+          >
+            <div className="flex gap-1 rounded-lg bg-page p-1">
               <button
                 onClick={() => setShowPercent(false)}
                 aria-label="Show counts"
-                className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+                className={`flex h-8 w-8 items-center justify-center rounded-md transition ${
                   !showPercent
-                    ? "bg-primary text-white shadow"
+                    ? "bg-primary text-white shadow-sm"
                     : "text-text-secondary hover:text-primary"
                 }`}
               >
-                <Sigma size={14} />
+                <Sigma size={15} />
               </button>
 
               <button
                 onClick={() => setShowPercent(true)}
                 aria-label="Show percentages"
-                className={`flex h-7 w-7 items-center justify-center rounded-full transition ${
+                className={`flex h-8 w-8 items-center justify-center rounded-md transition ${
                   showPercent
-                    ? "bg-primary text-white shadow"
+                    ? "bg-primary text-white shadow-sm"
                     : "text-text-secondary hover:text-primary"
                 }`}
               >
-                <Percent size={14} />
+                <Percent size={15} />
               </button>
             </div>
           </CardHeader>
 
-          <div className="relative mx-auto mt-3 h-48 w-full max-w-[220px]">
+          <div className="relative mx-auto mt-4 h-48 w-full max-w-[220px]">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -631,10 +679,10 @@ function Dashboard() {
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  innerRadius={66}
-                  outerRadius={84}
+                  innerRadius={65}
+                  outerRadius={85}
                   paddingAngle={donutHasData ? 4 : 0}
-                  cornerRadius={8}
+                  cornerRadius={5}
                   stroke="none"
                 >
                   {donutData.map((item) => (
@@ -657,57 +705,68 @@ function Dashboard() {
             </ResponsiveContainer>
 
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-4xl font-semibold tracking-tight text-text-primary">
+              <span className="text-4xl font-bold tracking-tight text-text-primary">
                 {tasks.length}
               </span>
-              <span className="text-xs text-text-secondary">tasks</span>
+              <span className="mt-1 text-xs text-text-secondary">
+                Total tasks
+              </span>
             </div>
           </div>
 
-          <div className="mt-4 space-y-3.5">
+          <div className="mt-5 space-y-4">
             {taskStatusData.map((item) => (
               <div key={item.name}>
-                <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="text-text-secondary">{item.name}</span>
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="flex items-center gap-2 text-text-secondary">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    {item.name}
+                  </span>
 
-                  <span className="font-semibold text-text-primary">
+                  <span className="font-bold text-text-primary">
                     {showPercent
                       ? `${percentOf(item.value, tasks.length)}%`
                       : `${item.value}/${tasks.length}`}
                   </span>
                 </div>
 
-                <HatchBar
+                <ProgressBar
                   percent={percentOf(item.value, tasks.length)}
                   color={item.color}
-                  tint={item.tint}
                 />
               </div>
             ))}
           </div>
         </div>
 
-        {/* Weekly activity */}
+        {/* Weekly Activity */}
+
         <div className={cardClass}>
-          <CardHeader title="Weekly Activity" subtitle="Last 7 days">
-            <span className="rounded-full border border-primary/15 bg-primary-light px-3 py-1.5 text-[11px] font-semibold text-primary">
-              Daily
+          <CardHeader
+            title="Weekly Activity"
+            subtitle="Your activity over the last 7 days"
+          >
+            <span className="rounded-lg bg-primary-light px-3 py-1.5 text-[11px] font-bold text-primary">
+              Last 7 days
             </span>
           </CardHeader>
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className="flex items-center gap-1.5 rounded-full bg-page px-3 py-1 text-[11px] font-medium text-text-primary">
-              <span className="h-2 w-2 rounded-full bg-primary" />
+          <div className="mt-5 flex flex-wrap gap-3">
+            <span className="flex items-center gap-2 text-xs font-medium text-text-secondary">
+              <span className="h-2.5 w-2.5 rounded-full bg-primary" />
               Tasks created
             </span>
 
-            <span className="flex items-center gap-1.5 rounded-full bg-page px-3 py-1 text-[11px] font-medium text-text-primary">
-              <span className="h-2 w-2 rounded-full bg-teal-300" />
+            <span className="flex items-center gap-2 text-xs font-medium text-text-secondary">
+              <span className="h-2.5 w-2.5 rounded-full bg-sky-300" />
               Notes updated
             </span>
           </div>
 
-          <div className="mt-3 h-44 w-full min-w-0">
+          <div className="mt-5 h-44 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={weeklyActivity}
@@ -736,7 +795,10 @@ function Dashboard() {
                 />
 
                 <Tooltip
-                  cursor={{ stroke: "#94A3B8", strokeDasharray: "3 3" }}
+                  cursor={{
+                    stroke: "#94A3B8",
+                    strokeDasharray: "3 3",
+                  }}
                   content={pillTooltip(
                     (row) =>
                       `${row.label}: ${row.tasks} tasks · ${row.notes} notes`
@@ -746,7 +808,7 @@ function Dashboard() {
                 <Line
                   type="monotone"
                   dataKey="tasks"
-                  stroke="#087E78"
+                  stroke="#155EEF"
                   strokeWidth={2.5}
                   dot={false}
                   activeDot={{ r: 5 }}
@@ -755,7 +817,7 @@ function Dashboard() {
                 <Line
                   type="monotone"
                   dataKey="notes"
-                  stroke="#5EEAD4"
+                  stroke="#7DD3FC"
                   strokeWidth={2.5}
                   dot={false}
                   activeDot={{ r: 5 }}
@@ -764,17 +826,21 @@ function Dashboard() {
             </ResponsiveContainer>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border/60 pt-4">
-            <div>
-              <p className="text-[11px] text-text-secondary">Tasks created</p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight text-text-primary">
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-5">
+            <div className="rounded-xl bg-primary-light p-3">
+              <p className="text-xs font-medium text-primary">
+                Tasks created
+              </p>
+              <p className="mt-1 text-2xl font-bold text-text-primary">
                 {weekTasks}
               </p>
             </div>
 
-            <div>
-              <p className="text-[11px] text-text-secondary">Notes updated</p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight text-text-primary">
+            <div className="rounded-xl bg-info-light p-3">
+              <p className="text-xs font-medium text-info">
+                Notes updated
+              </p>
+              <p className="mt-1 text-2xl font-bold text-text-primary">
                 {weekNotes}
               </p>
             </div>
@@ -782,107 +848,114 @@ function Dashboard() {
         </div>
       </section>
 
-      {/* Row 3 */}
+      {/* Activities */}
+
       <section className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
 
-        {/* Student finance */}
-        <div className={`${cardClass} flex flex-col`}>
+        {/* Finance */}
+
+        <div className={cardClass}>
           <CardHeader
             title="Student Finance"
-            subtitle="A summary of your recorded finances"
+            subtitle="Your personal financial overview"
             onOpen={() => navigate("/expenses")}
           />
 
-          <p className="mt-5 text-xs text-text-secondary">Available balance</p>
+          <div className="mt-6 rounded-xl border border-primary/10 bg-primary-light p-4">
+            <p className="text-xs font-semibold text-primary">
+              AVAILABLE BALANCE
+            </p>
 
-          <p
-            className={`mt-1 break-words text-4xl font-semibold tracking-tight ${
-              balance < 0 ? "text-danger" : "text-text-primary"
-            }`}
-          >
-            {currency(balance)}
-          </p>
+            <p
+              className={`mt-2 break-words text-3xl font-bold tracking-tight ${
+                balance < 0 ? "text-danger" : "text-text-primary"
+              }`}
+            >
+              {currency(balance)}
+            </p>
+          </div>
 
-          <div className="my-5 h-px bg-border" />
-
-          <div className="space-y-5">
+          <div className="mt-6 space-y-5">
             <div>
-              <div className="mb-2 flex items-center justify-between gap-2 text-sm">
-                <span className="flex items-center gap-2 text-text-secondary">
-                  <TrendingUp size={14} className="text-success" />
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-sm text-text-secondary">
+                  <TrendingUp size={16} className="text-success" />
                   Total income
                 </span>
-                <span className="font-semibold text-text-primary">
+
+                <span className="text-sm font-bold text-text-primary">
                   {currency(totalIncome)}
                 </span>
               </div>
 
-              <HatchBar
+              <ProgressBar
                 percent={(totalIncome / maxMoney) * 100}
                 color="#16A34A"
-                tint="#BBF7D0"
               />
             </div>
 
             <div>
-              <div className="mb-2 flex items-center justify-between gap-2 text-sm">
-                <span className="flex items-center gap-2 text-text-secondary">
-                  <TrendingDown size={14} className="text-danger" />
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-sm text-text-secondary">
+                  <TrendingDown size={16} className="text-danger" />
                   Total expenses
                 </span>
-                <span className="font-semibold text-text-primary">
+
+                <span className="text-sm font-bold text-text-primary">
                   {currency(totalExpenses)}
                 </span>
               </div>
 
-              <HatchBar
+              <ProgressBar
                 percent={(totalExpenses / maxMoney) * 100}
-                color="#EC4899"
-                tint="#FBCFE8"
+                color="#DC2626"
               />
             </div>
           </div>
 
           <button
             onClick={() => navigate("/expenses")}
-            className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-primary-light px-4 py-2 text-xs font-semibold text-primary transition hover:bg-primary hover:text-white"
+            className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
           >
-            <Wallet size={14} />
+            <Wallet size={16} />
             Manage expenses
+            <ArrowRight size={15} />
           </button>
         </div>
 
-        {/* Study activities */}
+        {/* Study Activities */}
+
         <div className={cardClass}>
           <CardHeader
             title="My Study Activities"
-            subtitle="Recently created tasks"
+            subtitle="Your recently created tasks"
             onOpen={() => navigate("/tasks")}
           />
 
-          <div className="mt-4">
+          <div className="mt-5">
             {recentTasks.length === 0 ? (
               <EmptyState
                 icon={CheckSquare}
                 message="No tasks available yet."
               />
             ) : (
-              <div className="divide-y divide-border/60">
+              <div className="divide-y divide-border">
                 {recentTasks.map((task) => (
                   <div
                     key={task._id}
-                    className="flex min-w-0 items-center justify-between gap-2 py-3.5 first:pt-0 last:pb-0 sm:gap-3"
+                    className="flex min-w-0 items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary-light text-primary">
-                        <CheckSquare size={16} />
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
+                        <CheckSquare size={17} />
                       </div>
 
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-text-primary">
+                        <p className="truncate text-sm font-semibold text-text-primary">
                           {task.title}
                         </p>
-                        <p className="mt-0.5 text-xs text-text-secondary">
+
+                        <p className="mt-1 text-xs text-text-secondary">
                           Due {formatDate(task.dueDate)}
                         </p>
                       </div>
@@ -894,9 +967,20 @@ function Dashboard() {
               </div>
             )}
           </div>
+
+          {recentTasks.length > 0 && (
+            <button
+              onClick={() => navigate("/tasks")}
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-xs font-semibold text-text-secondary transition hover:border-primary hover:text-primary"
+            >
+              View all tasks
+              <ArrowRight size={14} />
+            </button>
+          )}
         </div>
 
-        {/* Exam schedule */}
+        {/* Exams */}
+
         <div className={cardClass}>
           <CardHeader
             title="Examination Schedule"
@@ -904,14 +988,14 @@ function Dashboard() {
             onOpen={() => navigate("/exams")}
           />
 
-          <div className="mt-4">
+          <div className="mt-5">
             {nextExams.length === 0 ? (
               <EmptyState
                 icon={CalendarClock}
                 message="No upcoming exams scheduled."
               />
             ) : (
-              <div className="divide-y divide-border/60">
+              <div className="divide-y divide-border">
                 {nextExams.map((exam) => {
                   const date = new Date(exam.examDate);
                   const valid = !Number.isNaN(date.getTime());
@@ -919,17 +1003,18 @@ function Dashboard() {
                   return (
                     <div
                       key={exam._id}
-                      className="flex min-w-0 items-center gap-3 py-3.5 first:pt-0 last:pb-0"
+                      className="flex min-w-0 items-center gap-3 py-4 first:pt-0 last:pb-0"
                     >
-                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary text-white shadow-sm">
-                        <span className="text-[10px] font-semibold uppercase">
+                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-primary text-white">
+                        <span className="text-[10px] font-bold uppercase">
                           {valid
                             ? date.toLocaleDateString("en-US", {
                                 month: "short",
                               })
                             : "--"}
                         </span>
-                        <span className="text-lg font-semibold leading-tight">
+
+                        <span className="text-lg font-bold leading-tight">
                           {valid ? date.getDate() : "--"}
                         </span>
                       </div>
@@ -938,7 +1023,8 @@ function Dashboard() {
                         <p className="truncate text-sm font-semibold text-text-primary">
                           {exam.title}
                         </p>
-                        <p className="mt-0.5 break-words text-xs text-text-secondary">
+
+                        <p className="mt-1 truncate text-xs text-text-secondary">
                           {exam.subject || "General"} ·{" "}
                           {exam.startTime || "Time not set"}
                         </p>
@@ -957,66 +1043,69 @@ function Dashboard() {
         </div>
       </section>
 
-      {/* Assignment noticeboard */}
+      {/* Assignment Noticeboard */}
+
       <section className={cardClass}>
         <CardHeader
           title="Assignment Noticeboard"
-          subtitle="Monitor your submission progress"
+          subtitle="Monitor your assignment submission progress"
           onOpen={() => navigate("/assignments")}
         />
 
-        <div className="mt-5 grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 md:items-center">
-          <div className="min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-medium text-text-primary">
+        <div className="mt-6 grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 md:items-center">
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-text-primary">
                 Submission progress
               </p>
-              <p className="shrink-0 text-sm font-semibold text-primary">
+
+              <p className="text-sm font-bold text-primary">
                 {submittedPercentage}%
               </p>
             </div>
 
             <div className="mt-3">
-              <HatchBar
-                percent={submittedPercentage}
-                color="#087E78"
-                tint="#BCE8E2"
-              />
+              <ProgressBar percent={submittedPercentage} />
             </div>
 
-            <p className="mt-2 text-xs text-text-secondary">
-              {submittedAssignments} of {assignments.length} assignments
-              submitted
+            <p className="mt-3 text-xs text-text-secondary">
+              {submittedAssignments} of {assignments.length} assignments submitted
             </p>
           </div>
 
-          <div className="grid min-w-0 grid-cols-3 gap-2 sm:gap-3">
-            <div className="min-w-0 rounded-2xl bg-warning-light p-3">
-              <Clock3 size={17} className="text-amber-700 dark:text-amber-300" />
-              <p className="mt-3 text-xl font-semibold text-text-primary">
+          <div className="grid grid-cols-3 gap-3">
+            <div className="rounded-xl border border-warning/15 bg-warning-light p-3">
+              <Clock3 size={19} className="text-amber-700 dark:text-amber-300" />
+
+              <p className="mt-3 text-2xl font-bold text-text-primary">
                 {pendingAssignments}
               </p>
-              <p className="mt-1 break-words text-xs text-text-secondary">
+
+              <p className="mt-1 text-xs font-medium text-text-secondary">
                 Pending
               </p>
             </div>
 
-            <div className="min-w-0 rounded-2xl bg-success-light p-3">
-              <CircleCheck size={17} className="text-success" />
-              <p className="mt-3 text-xl font-semibold text-text-primary">
+            <div className="rounded-xl border border-success/15 bg-success-light p-3">
+              <CircleCheck size={19} className="text-success" />
+
+              <p className="mt-3 text-2xl font-bold text-text-primary">
                 {submittedAssignments}
               </p>
-              <p className="mt-1 break-words text-xs text-text-secondary">
+
+              <p className="mt-1 text-xs font-medium text-text-secondary">
                 Submitted
               </p>
             </div>
 
-            <div className="min-w-0 rounded-2xl bg-danger-light p-3">
-              <AlertCircle size={17} className="text-danger" />
-              <p className="mt-3 text-xl font-semibold text-text-primary">
+            <div className="rounded-xl border border-danger/15 bg-danger-light p-3">
+              <AlertCircle size={19} className="text-danger" />
+
+              <p className="mt-3 text-2xl font-bold text-text-primary">
                 {lateAssignments}
               </p>
-              <p className="mt-1 break-words text-xs text-text-secondary">
+
+              <p className="mt-1 text-xs font-medium text-text-secondary">
                 Late
               </p>
             </div>
@@ -1024,7 +1113,8 @@ function Dashboard() {
         </div>
       </section>
 
-      {/* Study resources */}
+      {/* Study Resources */}
+
       <section className={cardClass}>
         <CardHeader
           title="Study Resources"
@@ -1039,29 +1129,29 @@ function Dashboard() {
               message="No saved study resources yet."
             />
           ) : (
-            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {recentNotes.map((note) => (
                 <button
                   key={note._id}
                   onClick={() => navigate("/notes")}
-                  className="group min-w-0 rounded-2xl border border-border/60 bg-page/50 p-4 text-left transition duration-200 hover:border-primary/40 hover:bg-surface hover:shadow-md"
+                  className="group min-w-0 rounded-xl border border-border bg-page/50 p-4 text-left transition duration-200 hover:border-primary/40 hover:bg-surface hover:shadow-md"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white shadow-sm">
-                      <FileText size={18} />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light text-primary transition group-hover:bg-primary group-hover:text-white">
+                      <FileText size={19} />
                     </div>
 
                     <ArrowUpRight
                       size={17}
-                      className="text-text-secondary transition group-hover:text-primary"
+                      className="text-text-muted transition group-hover:text-primary"
                     />
                   </div>
 
-                  <h3 className="mt-4 truncate text-sm font-semibold text-text-primary">
+                  <h3 className="mt-4 truncate text-sm font-bold text-text-primary">
                     {note.title}
                   </h3>
 
-                  <p className="mt-1 text-xs text-text-secondary">
+                  <p className="mt-1 text-xs font-medium text-primary">
                     {note.subject || "General"}
                   </p>
 
@@ -1069,9 +1159,10 @@ function Dashboard() {
                     {note.content || "No description available."}
                   </p>
 
-                  <p className="mt-4 border-t border-border/60 pt-3 text-[11px] text-text-secondary">
+                  <div className="mt-4 flex items-center gap-1.5 border-t border-border pt-3 text-[11px] text-text-secondary">
+                    <Clock3 size={12} />
                     Updated {formatDate(note.updatedAt)}
-                  </p>
+                  </div>
                 </button>
               ))}
             </div>
@@ -1080,24 +1171,35 @@ function Dashboard() {
       </section>
 
       {/* Footer */}
-      <div className="flex min-w-0 flex-col items-start justify-between gap-3 pt-2 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2 text-xs text-text-secondary">
-          <GraduationCap size={16} className="text-primary" />
-          Edunexa  Portal
+
+      <footer className="flex min-w-0 flex-col justify-between gap-4 border-t border-border pt-5 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-2">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white">
+            <GraduationCap size={19} />
+          </div>
+
+          <div>
+            <p className="text-sm font-bold text-text-primary">
+              Edunexa
+            </p>
+            <p className="text-[11px] text-text-secondary">
+              Manage · Learn · Grow
+            </p>
+          </div>
         </div>
 
         <button
           onClick={() => loadDashboard(true)}
           disabled={refreshing}
-          className="inline-flex items-center gap-2 rounded-full bg-primary-light px-4 py-2 text-xs font-semibold text-primary transition hover:bg-primary hover:text-white disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-xs font-semibold text-text-secondary transition hover:border-primary hover:bg-primary-light hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
-            size={13}
+            size={14}
             className={refreshing ? "animate-spin" : ""}
           />
-          Update dashboard
+          {refreshing ? "Updating..." : "Refresh dashboard"}
         </button>
-      </div>
+      </footer>
     </div>
   );
 }
