@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -17,6 +18,12 @@ const initialProfile = {
   bio: "",
   avatar: "",
   outOfOffice: false,
+  academicInfo: {
+    collegeName: "",
+    program: "",
+    semester: "",
+    batch: "",
+  },
   socialLinks: { github: "", linkedin: "", website: "" },
   skills: [],
   projects: [],
@@ -444,7 +451,6 @@ function Profile() {
   const [tasksLoading, setTasksLoading] = useState(true);
   const [now, setNow] = useState(new Date());
 
-  // Get role from AuthContext, with profile fallback.
   const roleLabel = getRoleLabel(authUser?.role || profile?.role);
   const portfolioTitle = `${roleLabel} Portfolio`;
 
@@ -457,6 +463,10 @@ function Profile() {
         const loadedProfile = {
           ...initialProfile,
           ...user,
+          academicInfo: {
+            ...initialProfile.academicInfo,
+            ...(user.academicInfo || {}),
+          },
           socialLinks: {
             ...initialProfile.socialLinks,
             ...(user.socialLinks || {}),
@@ -516,6 +526,16 @@ function Profile() {
     }));
   };
 
+  const updateAcademicInfo = (field, value) => {
+    setProfile((prev) => ({
+      ...prev,
+      academicInfo: {
+        ...prev.academicInfo,
+        [field]: value,
+      },
+    }));
+  };
+
   const handlePhotoSelect = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -568,6 +588,12 @@ function Profile() {
       const payload = {
         name: profile.name,
         bio: profile.bio,
+        academicInfo: {
+          collegeName: profile.academicInfo?.collegeName || "",
+          program: profile.academicInfo?.program || "",
+          semester: profile.academicInfo?.semester || "",
+          batch: profile.academicInfo?.batch || "",
+        },
         outOfOffice: Boolean(profile.outOfOffice),
         socialLinks: {
           github: profile.socialLinks.github.trim(),
@@ -592,6 +618,10 @@ function Profile() {
       const savedProfile = {
         ...profile,
         ...updatedUser,
+        academicInfo: {
+          ...initialProfile.academicInfo,
+          ...(updatedUser.academicInfo || payload.academicInfo),
+        },
         socialLinks: {
           ...profile.socialLinks,
           ...(updatedUser.socialLinks || {}),
@@ -803,6 +833,39 @@ function Profile() {
                   <p className="text-sm text-text-secondary">
                     No bio added yet. Click Edit Profile to introduce yourself.
                   </p>
+                )}
+
+                {roleLabel === "Student" && (
+                  <div className="mt-8">
+                    <h3 className={sectionTitleClass}>Academic Information</h3>
+
+                    {Object.values(profile.academicInfo || {}).some(
+                      (value) => String(value || "").trim()
+                    ) ? (
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        {[
+                          ["College Name", profile.academicInfo?.collegeName],
+                          ["Course / Program", profile.academicInfo?.program],
+                          ["Semester", profile.academicInfo?.semester],
+                          ["Batch", profile.academicInfo?.batch],
+                        ].map(([label, value]) => (
+                          <div
+                            key={label}
+                            className="rounded-xl border border-border bg-page/60 p-4"
+                          >
+                            <p className="text-xs font-medium text-text-secondary">{label}</p>
+                            <p className="mt-1 break-words text-sm font-semibold text-text-primary">
+                              {value || "Not added"}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-text-secondary">
+                        No academic information added yet.
+                      </p>
+                    )}
+                  </div>
                 )}
 
                 <div className="mt-8">
@@ -1091,6 +1154,60 @@ function Profile() {
                   </div>
                 </div>
               </section>
+
+              {roleLabel === "Student" && (
+                <section className={`${cardClass} p-5 sm:p-6`}>
+                  <SectionHeading
+                    icon={GraduationCap}
+                    title="Academic Information"
+                    description="Add your current college and academic details"
+                  />
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {[
+                      {
+                        name: "collegeName",
+                        label: "College Name",
+                        placeholder: "Enter your college name",
+                        maxLength: 150,
+                      },
+                      {
+                        name: "program",
+                        label: "Course / Program",
+                        placeholder: "e.g. BSc CSIT, BCA, BIM",
+                        maxLength: 100,
+                      },
+                      {
+                        name: "semester",
+                        label: "Semester",
+                        placeholder: "e.g. 2nd Semester",
+                        maxLength: 50,
+                      },
+                      {
+                        name: "batch",
+                        label: "Batch",
+                        placeholder: "e.g. 2025-2029",
+                        maxLength: 50,
+                      },
+                    ].map((field) => (
+                      <div key={field.name}>
+                        <label className="mb-1.5 block text-xs font-semibold text-text-primary">
+                          {field.label}
+                        </label>
+                        <input
+                          value={profile.academicInfo?.[field.name] || ""}
+                          onChange={(e) =>
+                            updateAcademicInfo(field.name, e.target.value)
+                          }
+                          maxLength={field.maxLength}
+                          placeholder={field.placeholder}
+                          className={inputClass}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               <section className={`${cardClass} p-5 sm:p-6`}>
                 <SectionHeading icon={Code2} title="Skills" description="Your technical and personal skills" />
