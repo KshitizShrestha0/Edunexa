@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard,
@@ -52,7 +51,7 @@ import TeacherSubmissions from "./pages/TeacherSubmissions";
 
 import api from "./lib/api";
 import { useAuth } from "./context/AuthContext";
-import logo from "./assets/logo.png";
+import logo from "./assets/lgo.png";
 
 const studentNavigation = [
   { name: "Overview", path: "/", icon: LayoutDashboard },
@@ -200,14 +199,11 @@ function App() {
       <div className="min-h-screen overflow-x-hidden bg-page text-text-primary">
         {/* Desktop Sidebar */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden h-screen w-64 flex-col overflow-y-auto border-r border-border bg-surface px-5 py-6 lg:flex">
-          {/* Large Logo Only */}
-          <div className="mb-10 flex items-center justify-center px-2">
-            <img
-              src={logo}
-              alt="Edunexa Logo"
-              className="h-24 w-full max-w-[210px] object-contain"
-            />
-          </div>
+          <img
+            src={logo}
+            alt="Edunexa Logo"
+            className="mx-auto mb-9 block h-30 w-220 max-w-full object-contain"
+          />
 
           <p className="mb-4 px-3 text-xs font-bold uppercase tracking-widest text-text-secondary">
             {role === "admin"
@@ -287,7 +283,6 @@ function App() {
             </p>
           </div>
 
-          {/* Desktop Logout */}
           <div className="mt-auto border-t border-border pt-4">
             <button
               type="button"
@@ -308,14 +303,17 @@ function App() {
 
         {/* Main Content */}
         <main className="min-h-screen min-w-0 lg:pl-64">
-          <header className="fixed top-0 right-0 left-0 z-40 flex h-[68px] items-center justify-between border-b border-border/40 bg-white/85 px-4 shadow-sm backdrop-blur-lg sm:h-20 sm:px-6 lg:left-64 lg:px-8 xl:px-10">
-            {/* Mobile Header Logo Only */}
-            <div className="flex min-w-0 items-center">
+          <header className="fixed top-0 right-0 left-0 z-40 flex h-16 items-center justify-between border-b border-border/40 bg-white/85 px-4 shadow-sm backdrop-blur-lg sm:h-20 sm:px-6 lg:left-64 lg:px-8 xl:px-10">
+            {/* Mobile Logo */}
+            <div className="flex items-center gap-2">
               <img
                 src={logo}
                 alt="Edunexa Logo"
-                className="h-14 w-40 object-contain object-left"
+                className="block h-8 w-auto max-w-[110px] object-contain object-left sm:h-9 sm:max-w-[120px]"
               />
+              <span className="text-xl font-bold tracking-tight text-[#155EEF] sm:text-2xl">
+                Edunexa
+              </span>
             </div>
 
             <div className="flex shrink-0 items-center gap-3 sm:gap-5">
@@ -357,7 +355,7 @@ function App() {
             </div>
           </header>
 
-          <div className="mx-auto min-h-screen w-full max-w-7xl min-w-0 px-4 pb-28 pt-[88px] sm:px-6 sm:pb-8 sm:pt-28 lg:px-8 xl:px-10">
+          <div className="mx-auto min-h-screen w-full max-w-7xl min-w-0 px-4 pb-28 pt-20 sm:px-6 sm:pb-8 sm:pt-24 lg:px-8 xl:px-10">
             <Routes>
               <Route
                 path="/"
@@ -500,10 +498,7 @@ function App() {
                 }
               />
 
-              <Route
-                path="*"
-                element={<Navigate to={homePath} replace />}
-              />
+              <Route path="*" element={<Navigate to={homePath} replace />} />
             </Routes>
           </div>
         </main>
