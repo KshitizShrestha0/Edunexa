@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ShieldCheck,
@@ -24,6 +23,7 @@ import {
 
 import { useLocation, useNavigate } from "react-router-dom";
 import api from "../lib/api";
+import logo from "../assets/logo.png";
 
 function AdminDashboard() {
   const navigate = useNavigate();
@@ -350,6 +350,8 @@ function AdminDashboard() {
       {/* HEADER */}
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
+          <img src={logo} alt="Logo" className="mb-3 h-14 w-14 object-contain" />
+
           <div className="flex items-center gap-2 text-primary">
             <ShieldCheck size={18} />
 
