@@ -1203,34 +1203,35 @@ function Dashboard() {
 
       {/* Footer */}
 
-      <footer className="flex min-w-0 flex-col justify-between gap-4 border-t border-border pt-5 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-on-primary">
-            <GraduationCap size={19} />
-          </div>
+      {/* Footer - Desktop only */}
+<footer className="hidden min-w-0 flex-col justify-between gap-4 border-t border-border pt-5 sm:flex sm:flex-row sm:items-center">
+  <div className="flex items-center gap-2">
+    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-on-primary">
+      <GraduationCap size={19} />
+    </div>
 
-          <div>
-            <p className="text-sm font-bold text-text-primary">
-              Edunexa
-            </p>
-            <p className="text-[11px] text-text-secondary">
-              Manage · Learn · Grow
-            </p>
-          </div>
-        </div>
+    <div>
+      <p className="text-sm font-bold text-text-primary">
+        Edunexa
+      </p>
+      <p className="text-[11px] text-text-secondary">
+        Manage · Learn · Grow
+      </p>
+    </div>
+  </div>
 
-        <button
-          onClick={handleRefresh}
-          disabled={refreshing}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm font-semibold text-text-secondary transition hover:border-primary hover:bg-primary-light hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-        >
-          <RefreshCw
-            size={14}
-            className={refreshing ? "animate-spin" : ""}
-          />
-          {refreshing ? "Updating..." : "Refresh dashboard"}
-        </button>
-      </footer>
+  <button
+    onClick={handleRefresh}
+    disabled={refreshing}
+    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 py-3 text-sm font-semibold text-text-secondary transition hover:border-primary hover:bg-primary-light hover:text-primary disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+  >
+    <RefreshCw
+      size={14}
+      className={refreshing ? "animate-spin" : ""}
+    />
+    {refreshing ? "Updating..." : "Refresh dashboard"}
+  </button>
+</footer>
     </div>
   );
 }
