@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -60,13 +59,13 @@ const percentOf = (value, total) =>
   total ? Math.round((value / total) * 100) : 0;
 
 const cardClass =
-  "min-w-0 rounded-2xl border border-border bg-surface p-5 shadow-sm transition-shadow duration-200 hover:shadow-md sm:p-6";
+  "min-w-0 rounded-lg border border-border bg-surface p-5 sm:p-6";
 
 const pillTooltip = (renderText) => ({ active, payload }) => {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-surface px-3 py-2 text-xs font-medium text-text-primary shadow-lg">
+    <div className="rounded-md border border-border bg-surface px-3 py-2 text-xs font-medium text-text-primary shadow-lg">
       {renderText(payload[0].payload)}
     </div>
   );
@@ -76,7 +75,7 @@ const pillTooltip = (renderText) => ({ active, payload }) => {
 /* Reusable Components */
 /* ---------------------------------- */
 
-function ProgressBar({ percent, color = "#155EEF" }) {
+function ProgressBar({ percent, color = "var(--primary)" }) {
   const width = Math.min(100, Math.max(0, Number(percent) || 0));
 
   return (
@@ -96,7 +95,7 @@ function CardHeader({ title, subtitle, onOpen, children }) {
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
-        <h2 className="text-base font-bold tracking-tight text-text-primary sm:text-lg">
+        <h2 className="font-heading text-lg font-semibold text-text-primary sm:text-xl">
           {title}
         </h2>
 
@@ -114,7 +113,7 @@ function CardHeader({ title, subtitle, onOpen, children }) {
           <button
             onClick={onOpen}
             aria-label={`Open ${title}`}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface text-text-secondary transition hover:border-primary hover:bg-primary hover:text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-text-secondary transition hover:border-primary hover:bg-primary hover:text-on-primary"
           >
             <ArrowUpRight size={16} />
           </button>
@@ -134,13 +133,14 @@ function StatCard({
   onOpen,
 }) {
   return (
-    <div
+    <button
+      type="button"
       onClick={onOpen}
-      className={`${cardClass} group cursor-pointer`}
+      className={`${cardClass} group cursor-pointer border-t-2 border-t-accent text-left`}
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary transition group-hover:bg-primary group-hover:text-white">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary-light text-primary transition group-hover:bg-primary group-hover:text-on-primary">
             <Icon size={20} strokeWidth={1.9} />
           </div>
 
@@ -151,12 +151,12 @@ function StatCard({
 
         <ArrowUpRight
           size={17}
-          className="shrink-0 text-text-muted transition group-hover:text-primary"
+          className="shrink-0 text-text-secondary transition group-hover:text-primary"
         />
       </div>
 
       <div className="mt-6 flex items-end gap-2">
-        <p className="text-4xl font-bold tracking-tight text-text-primary sm:text-5xl">
+        <p className="font-heading text-4xl font-semibold text-text-primary">
           {value}
         </p>
 
@@ -170,14 +170,14 @@ function StatCard({
       <div className="mt-4 border-t border-border pt-3">
         <p className="text-xs text-text-secondary">{detail}</p>
       </div>
-    </div>
+    </button>
   );
 }
 
 function EmptyState({ icon: Icon, message }) {
   return (
     <div className="flex flex-col items-center justify-center px-3 py-10 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-light text-primary">
+      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-primary-light text-primary">
         <Icon size={21} />
       </div>
 
@@ -192,7 +192,7 @@ function StatusBadge({ status }) {
   const styles = {
     completed: "bg-success-light text-success",
     submitted: "bg-success-light text-success",
-    pending: "bg-warning-light text-amber-700 dark:text-amber-300",
+    pending: "bg-warning-light text-warning-text",
     late: "bg-danger-light text-danger",
     "in-progress": "bg-info-light text-info",
   };
@@ -230,57 +230,50 @@ function Dashboard() {
   });
 
   const [feesLoading, setFeesLoading] = useState(true);
+  const [feesError, setFeesError] = useState(false);
+  const [refreshError, setRefreshError] = useState("");
+
+  const loadFees = async () => {
+    try {
+      setFeesError(false);
+      const response = await api.get("/fees/my");
+      setFees(response.data.summary);
+    } catch (err) {
+      console.error("Fees loading error:", err);
+      setFeesError(true);
+    } finally {
+      setFeesLoading(false);
+    }
+  };
 
   const loadDashboard = async (refresh = false) => {
     try {
       refresh ? setRefreshing(true) : setLoading(true);
       setError("");
+      setRefreshError("");
 
       const result = await getDashboardData();
       setData(result);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Dashboard data could not be loaded."
-      );
+      const message =
+        err.response?.data?.message || "Dashboard data could not be loaded.";
+
+      // Keep the old data on screen if only a refresh failed
+      refresh ? setRefreshError(message) : setError(message);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   };
 
+  const handleRefresh = () => {
+    loadDashboard(true);
+    loadFees();
+  };
+
   useEffect(() => {
     loadDashboard();
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-
-    const fetchFees = async () => {
-      try {
-        const response = await api.get("/fees/my");
-
-        if (active) {
-          setFees(
-            response.data.summary || {
-              totalAssigned: 0,
-              totalPaid: 0,
-              remainingBalance: 0,
-            }
-          );
-        }
-      } catch (error) {
-        console.error("Fees loading error:", error);
-      } finally {
-        if (active) setFeesLoading(false);
-      }
-    };
-
-    fetchFees();
-
-    return () => {
-      active = false;
-    };
+    loadFees();
   }, []);
 
   /* Loading */
@@ -288,13 +281,13 @@ function Dashboard() {
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-[1500px] space-y-6">
-        <div className="h-36 animate-pulse rounded-2xl bg-border" />
+        <div className="h-36 animate-pulse rounded-lg bg-border" />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[1, 2, 3, 4].map((item) => (
             <div
               key={item}
-              className="h-44 animate-pulse rounded-2xl bg-border"
+              className="h-44 animate-pulse rounded-lg bg-border"
             />
           ))}
         </div>
@@ -303,7 +296,7 @@ function Dashboard() {
           {[1, 2, 3].map((item) => (
             <div
               key={item}
-              className="h-80 animate-pulse rounded-2xl bg-border"
+              className="h-80 animate-pulse rounded-lg bg-border"
             />
           ))}
         </div>
@@ -315,8 +308,8 @@ function Dashboard() {
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-danger/20 bg-surface p-8 text-center sm:p-12">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-danger-light text-danger">
+      <div className="rounded-lg border border-danger/20 bg-surface p-8 text-center sm:p-12">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-danger-light text-danger">
           <AlertCircle size={27} />
         </div>
 
@@ -330,7 +323,7 @@ function Dashboard() {
 
         <button
           onClick={() => loadDashboard()}
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-primary-hover"
+          className="mt-6 inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition hover:bg-primary-hover"
         >
           <RefreshCw size={15} />
           Try again
@@ -358,8 +351,13 @@ function Dashboard() {
     (item) => item.status === "in-progress"
   ).length;
 
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  // Exam status is changed manually, so also hide past dates
   const upcomingExams = exams.filter(
-    (item) => item.status === "upcoming"
+    (item) =>
+      item.status === "upcoming" && new Date(item.examDate) >= startOfToday
   );
 
   const pendingAssignments = assignments.filter(
@@ -397,8 +395,11 @@ function Dashboard() {
     )
     .slice(0, 4);
 
+  // "late" means submitted after the due date, so it still counts
+  const turnedIn = submittedAssignments + lateAssignments;
+
   const submittedPercentage = percentOf(
-    submittedAssignments,
+    turnedIn,
     assignments.length
   );
 
@@ -415,20 +416,20 @@ function Dashboard() {
     {
       name: "Completed",
       value: completedTasks,
-      color: "#16A34A",
+      color: "var(--success)",
       tint: "#DCFCE7",
     },
     {
       name: "In progress",
       value: inProgressTasks,
-      color: "#155EEF",
+      color: "var(--primary)",
       tint: "#DBEAFE",
     },
     {
       name: "Pending",
       value: pendingTasks,
-      color: "#94A3B8",
-      tint: "#E2E8F0",
+      color: "var(--text-secondary)",
+      tint: "var(--border)",
     },
   ];
 
@@ -438,7 +439,7 @@ function Dashboard() {
 
   const donutData = donutHasData
     ? taskStatusData
-    : [{ name: "No tasks", value: 1, color: "#E2E8F0" }];
+    : [{ name: "No tasks", value: 1, color: "var(--border)" }];
 
   /* Weekly activity */
 
@@ -494,36 +495,24 @@ function Dashboard() {
 
       {/* Header */}
 
-      <section className="relative overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
-        <div className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-primary-light opacity-70 blur-3xl" />
-
-        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+      <section className="rounded-lg border-b-4 border-accent bg-navy p-6 sm:p-8">
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="min-w-0">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-primary/15 bg-primary-light px-3 py-1.5">
-              <GraduationCap size={16} className="text-primary" />
-              <span className="text-xs font-bold tracking-wide text-primary">
-                EDUNEXA STUDENT PORTAL
-              </span>
-            </div>
-
-            <p className="text-sm font-medium text-text-secondary">
-              {today}
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">
+              Edunexa Student Portal
             </p>
 
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-text-primary sm:text-3xl lg:text-4xl">
-              Welcome back!
+            <h1 className="mt-3 font-heading text-3xl font-semibold text-white sm:text-4xl">
+              Welcome back
             </h1>
 
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-text-secondary">
-              Here's your academic overview. Stay organized,
-              track your progress and keep moving forward.
-            </p>
+            <p className="mt-2 text-sm text-blue-100">{today}</p>
           </div>
 
-          <div className="relative flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3">
             <button
               onClick={() => navigate("/timetable")}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-semibold text-text-primary transition hover:border-primary hover:bg-primary-light hover:text-primary"
+              className="inline-flex items-center gap-2 rounded-md border border-white/40 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
             >
               <CalendarDays size={17} />
               Timetable
@@ -531,7 +520,7 @@ function Dashboard() {
 
             <button
               onClick={() => navigate("/notes")}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover"
+              className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-navy hover:brightness-105"
             >
               <Plus size={17} />
               New note
@@ -540,6 +529,12 @@ function Dashboard() {
         </div>
       </section>
 
+      {refreshError && (
+        <p role="alert" className="rounded-lg bg-danger-light px-4 py-3 text-sm text-danger">
+          {refreshError}
+        </p>
+      )}
+
       {/* Stats */}
 
       <section className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -547,7 +542,7 @@ function Dashboard() {
           title="Total Tasks"
           value={tasks.length}
           badge={`${pendingTasks} pending`}
-          badgeTone="text-amber-600"
+          badgeTone="text-warning-text"
           detail="Tasks you are currently tracking"
           icon={CheckSquare}
           onOpen={() => navigate("/tasks")}
@@ -565,8 +560,8 @@ function Dashboard() {
           title="Assignments"
           value={assignments.length}
           badge={`${pendingAssignments} pending`}
-          badgeTone="text-amber-600"
-          detail={`${submittedAssignments} assignments submitted`}
+          badgeTone="text-warning-text"
+          detail={`${turnedIn} assignments submitted`}
           icon={ClipboardList}
           onOpen={() => navigate("/assignments")}
         />
@@ -603,7 +598,7 @@ function Dashboard() {
               </p>
             </div>
 
-            <div className="rounded-xl bg-primary-light p-3 text-primary">
+            <div className="rounded-md bg-primary-light p-3 text-primary">
               <ClipboardList size={24} />
             </div>
           </div>
@@ -615,19 +610,19 @@ function Dashboard() {
           <div className="mt-6 space-y-5">
             {[
               {
-                label: "Submitted",
+                label: "On time",
                 count: submittedAssignments,
-                color: "#16A34A",
+                color: "var(--success)",
               },
               {
                 label: "Pending",
                 count: pendingAssignments,
-                color: "#F59E0B",
+                color: "var(--accent)",
               },
               {
-                label: "Late",
+                label: "Submitted late",
                 count: lateAssignments,
-                color: "#DC2626",
+                color: "var(--danger)",
               },
             ].map((item) => (
               <div key={item.label}>
@@ -646,7 +641,7 @@ function Dashboard() {
                     <span className="text-sm font-bold text-text-primary">
                       {item.count}
                     </span>
-                    <span className="text-xs text-text-muted">
+                    <span className="text-xs text-text-secondary">
                       {percentOf(item.count, assignments.length)}%
                     </span>
                   </div>
@@ -674,7 +669,7 @@ function Dashboard() {
                 aria-label="Show counts"
                 className={`flex h-8 w-8 items-center justify-center rounded-md transition ${
                   !showPercent
-                    ? "bg-primary text-white shadow-sm"
+                    ? "bg-primary text-on-primary shadow-sm"
                     : "text-text-secondary hover:text-primary"
                 }`}
               >
@@ -686,7 +681,7 @@ function Dashboard() {
                 aria-label="Show percentages"
                 className={`flex h-8 w-8 items-center justify-center rounded-md transition ${
                   showPercent
-                    ? "bg-primary text-white shadow-sm"
+                    ? "bg-primary text-on-primary shadow-sm"
                     : "text-text-secondary hover:text-primary"
                 }`}
               >
@@ -786,7 +781,7 @@ function Dashboard() {
             </span>
 
             <span className="flex items-center gap-2 text-xs font-medium text-text-secondary">
-              <span className="h-2.5 w-2.5 rounded-full bg-sky-300" />
+              <span className="h-2.5 w-2.5 rounded-full bg-accent" />
               Notes updated
             </span>
           </div>
@@ -795,18 +790,18 @@ function Dashboard() {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={weeklyActivity}
-                margin={{ top: 10, right: 8, left: -28, bottom: 0 }}
+                margin={{ top: 10, right: 8, left: -16, bottom: 0 }}
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
                   vertical={false}
-                  stroke="#94A3B8"
+                  stroke="var(--text-secondary)"
                   opacity={0.2}
                 />
 
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: "#94A3B8", fontSize: 11 }}
+                  tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                 />
@@ -814,14 +809,14 @@ function Dashboard() {
                 <YAxis
                   allowDecimals={false}
                   width={40}
-                  tick={{ fill: "#94A3B8", fontSize: 10 }}
+                  tick={{ fill: "var(--text-secondary)", fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                 />
 
                 <Tooltip
                   cursor={{
-                    stroke: "#94A3B8",
+                    stroke: "var(--text-secondary)",
                     strokeDasharray: "3 3",
                   }}
                   content={pillTooltip(
@@ -831,18 +826,18 @@ function Dashboard() {
                 />
 
                 <Line
-                  type="monotone"
+                  type="linear"
                   dataKey="tasks"
-                  stroke="#155EEF"
+                  stroke="var(--primary)"
                   strokeWidth={2.5}
                   dot={false}
                   activeDot={{ r: 5 }}
                 />
 
                 <Line
-                  type="monotone"
+                  type="linear"
                   dataKey="notes"
-                  stroke="#7DD3FC"
+                  stroke="var(--accent)"
                   strokeWidth={2.5}
                   dot={false}
                   activeDot={{ r: 5 }}
@@ -852,7 +847,7 @@ function Dashboard() {
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-5">
-            <div className="rounded-xl bg-primary-light p-3">
+            <div className="rounded-md bg-primary-light p-3">
               <p className="text-xs font-medium text-primary">
                 Tasks created
               </p>
@@ -861,7 +856,7 @@ function Dashboard() {
               </p>
             </div>
 
-            <div className="rounded-xl bg-info-light p-3">
+            <div className="rounded-md bg-info-light p-3">
               <p className="text-xs font-medium text-info">
                 Notes updated
               </p>
@@ -888,13 +883,23 @@ function Dashboard() {
 
           {feesLoading ? (
             <div className="mt-6 space-y-4">
-              <div className="h-20 animate-pulse rounded-xl bg-border" />
-              <div className="h-12 animate-pulse rounded-xl bg-border" />
-              <div className="h-12 animate-pulse rounded-xl bg-border" />
+              <div className="h-20 animate-pulse rounded-md bg-border" />
+              <div className="h-12 animate-pulse rounded-md bg-border" />
+              <div className="h-12 animate-pulse rounded-md bg-border" />
+            </div>
+          ) : feesError ? (
+            <div className="mt-6 text-center">
+              <EmptyState icon={AlertCircle} message="Fees could not be loaded." />
+              <button
+                onClick={loadFees}
+                className="text-sm font-semibold text-primary underline underline-offset-4"
+              >
+                Try again
+              </button>
             </div>
           ) : (
             <>
-              <div className="mt-6 rounded-xl border border-primary/10 bg-primary-light p-4">
+              <div className="mt-6 rounded-md border border-primary/10 bg-primary-light p-4">
                 <p className="text-xs font-semibold text-primary">
                   REMAINING BALANCE
                 </p>
@@ -914,7 +919,6 @@ function Dashboard() {
                       {currency(fees.totalAssigned)}
                     </span>
                   </div>
-                  <ProgressBar percent={100} color="#155EEF" />
                 </div>
 
                 <div>
@@ -931,14 +935,14 @@ function Dashboard() {
                       fees.totalPaid,
                       fees.totalAssigned
                     )}
-                    color="#16A34A"
+                    color="var(--success)"
                   />
                 </div>
               </div>
 
               <button
                 onClick={() => navigate("/fees")}
-                className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-white transition hover:bg-primary-hover"
+                className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-3 text-sm font-semibold text-on-primary transition hover:bg-primary-hover"
               >
                 <Wallet size={16} />
                 View Fee Details
@@ -971,7 +975,7 @@ function Dashboard() {
                     className="flex min-w-0 items-center justify-between gap-3 py-4 first:pt-0 last:pb-0"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-light text-primary">
                         <CheckSquare size={17} />
                       </div>
 
@@ -996,7 +1000,7 @@ function Dashboard() {
           {recentTasks.length > 0 && (
             <button
               onClick={() => navigate("/tasks")}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-border py-2.5 text-xs font-semibold text-text-secondary transition hover:border-primary hover:text-primary"
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-md border border-border py-2.5 text-xs font-semibold text-text-secondary transition hover:border-primary hover:text-primary"
             >
               View all tasks
               <ArrowRight size={14} />
@@ -1030,7 +1034,7 @@ function Dashboard() {
                       key={exam._id}
                       className="flex min-w-0 items-center gap-3 py-4 first:pt-0 last:pb-0"
                     >
-                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-primary text-white">
+                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-md bg-primary text-on-primary">
                         <span className="text-[10px] font-bold uppercase">
                           {valid
                             ? date.toLocaleDateString("en-US", {
@@ -1094,13 +1098,13 @@ function Dashboard() {
             </div>
 
             <p className="mt-3 text-xs text-text-secondary">
-              {submittedAssignments} of {assignments.length} assignments submitted
+              {turnedIn} of {assignments.length} assignments submitted
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-xl border border-warning/15 bg-warning-light p-3">
-              <Clock3 size={19} className="text-amber-700 dark:text-amber-300" />
+            <div className="rounded-md border border-warning/15 bg-warning-light p-3">
+              <Clock3 size={19} className="text-warning-text" />
 
               <p className="mt-3 text-2xl font-bold text-text-primary">
                 {pendingAssignments}
@@ -1111,7 +1115,7 @@ function Dashboard() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-success/15 bg-success-light p-3">
+            <div className="rounded-md border border-success/15 bg-success-light p-3">
               <CircleCheck size={19} className="text-success" />
 
               <p className="mt-3 text-2xl font-bold text-text-primary">
@@ -1119,11 +1123,11 @@ function Dashboard() {
               </p>
 
               <p className="mt-1 text-xs font-medium text-text-secondary">
-                Submitted
+                On time
               </p>
             </div>
 
-            <div className="rounded-xl border border-danger/15 bg-danger-light p-3">
+            <div className="rounded-md border border-danger/15 bg-danger-light p-3">
               <AlertCircle size={19} className="text-danger" />
 
               <p className="mt-3 text-2xl font-bold text-text-primary">
@@ -1131,7 +1135,7 @@ function Dashboard() {
               </p>
 
               <p className="mt-1 text-xs font-medium text-text-secondary">
-                Late
+                Submitted late
               </p>
             </div>
           </div>
@@ -1159,16 +1163,16 @@ function Dashboard() {
                 <button
                   key={note._id}
                   onClick={() => navigate("/notes")}
-                  className="group min-w-0 rounded-xl border border-border bg-page/50 p-4 text-left transition duration-200 hover:border-primary/40 hover:bg-surface hover:shadow-md"
+                  className="group min-w-0 rounded-md border border-border bg-page/50 p-4 text-left transition duration-200 hover:border-primary/40 hover:bg-surface hover:shadow-md"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-light text-primary transition group-hover:bg-primary group-hover:text-white">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-light text-primary transition group-hover:bg-primary group-hover:text-on-primary">
                       <FileText size={19} />
                     </div>
 
                     <ArrowUpRight
                       size={17}
-                      className="text-text-muted transition group-hover:text-primary"
+                      className="text-text-secondary transition group-hover:text-primary"
                     />
                   </div>
 
@@ -1199,7 +1203,7 @@ function Dashboard() {
 
       <footer className="flex min-w-0 flex-col justify-between gap-4 border-t border-border pt-5 sm:flex-row sm:items-center">
         <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-on-primary">
             <GraduationCap size={19} />
           </div>
 
@@ -1214,9 +1218,9 @@ function Dashboard() {
         </div>
 
         <button
-          onClick={() => loadDashboard(true)}
+          onClick={handleRefresh}
           disabled={refreshing}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-xs font-semibold text-text-secondary transition hover:border-primary hover:bg-primary-light hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 py-2.5 text-xs font-semibold text-text-secondary transition hover:border-primary hover:bg-primary-light hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
             size={14}
