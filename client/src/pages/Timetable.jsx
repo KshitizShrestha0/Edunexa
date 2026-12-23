@@ -30,13 +30,13 @@ const days = [
 ];
 
 const colors = [
-  { hex: "#087E78", name: "Teal" },
-  { hex: "#059669", name: "Sage" },
-  { hex: "#D97706", name: "Amber" },
-  { hex: "#E11D48", name: "Rose" },
-  { hex: "#2563EB", name: "Sky" },
-  { hex: "#7C3AED", name: "Lavender" },
-  { hex: "#475569", name: "Slate" },
+  { hex: "#0A2C62", name: "Navy" },
+  { hex: "#F28C18", name: "Orange" },
+  { hex: "#2A5AA8", name: "Blue" },
+  { hex: "#15803D", name: "Green" },
+  { hex: "#B45309", name: "Amber" },
+  { hex: "#7C3AED", name: "Violet" },
+  { hex: "#64748B", name: "Slate" },
 ];
 
 const initialForm = {
@@ -46,13 +46,11 @@ const initialForm = {
   startTime: "08:00",
   endTime: "09:00",
   room: "", // Place / Room at home
-  color: "#087E78",
+  color: "#0A2C62",
 };
 
-function getToday() {
-  return new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(
-    new Date()
-  );
+function getToday(date = new Date()) {
+  return new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(date);
 }
 
 function toMinutes(time) {
@@ -100,7 +98,8 @@ const periodMeta = {
 };
 
 function Timetable() {
-  const today = useMemo(() => getToday(), []);
+  const [currentTime, setCurrentTime] = useState(() => new Date());
+  const today = getToday(currentTime);
   const [timetables, setTimetables] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -129,6 +128,12 @@ function Timetable() {
 
   useEffect(() => {
     loadTimetable();
+  }, []);
+
+  // Keep "Doing now", "Up next", and the weekday accurate while the page stays open.
+  useEffect(() => {
+    const timer = setInterval(() => setCurrentTime(new Date()), 30_000);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -190,10 +195,7 @@ function Timetable() {
     return h ? `${h}h` : `${m}m`;
   }, [filteredTasks]);
 
-  const nowMinutes = useMemo(() => {
-    const now = new Date();
-    return now.getHours() * 60 + now.getMinutes();
-  }, [selectedDay, timetables]);
+  const nowMinutes = currentTime.getHours() * 60 + currentTime.getMinutes();
 
   const nextTaskId = useMemo(() => {
     if (selectedDay !== today) return null;
@@ -221,7 +223,7 @@ function Timetable() {
       startTime: item.startTime,
       endTime: item.endTime,
       room: item.room || "",
-      color: item.color || "#087E78",
+      color: item.color || "#0A2C62",
     });
     setShowForm(true);
   };
@@ -279,12 +281,12 @@ function Timetable() {
   };
 
   const inputClass =
-    "w-full rounded-xl border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary outline-none transition placeholder:text-text-muted focus:border-[#087E78] focus:bg-surface focus:ring-4 focus:ring-[#087E78]/10";
+    "w-full rounded-lg border border-border bg-surface-secondary px-3.5 py-2.5 text-sm text-text-primary outline-none transition placeholder:text-text-muted focus:border-[#2A5AA8] focus:bg-surface focus:ring-4 focus:ring-[#2A5AA8]/10";
 
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-border border-t-[#087E78]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-border border-t-[#0A2C62]" />
       </div>
     );
   }
@@ -298,7 +300,7 @@ function Timetable() {
           aria-live="polite"
           className="fixed bottom-5 right-5 z-[70] flex items-center gap-2.5 rounded-xl border border-border bg-surface px-4 py-3 text-sm font-medium text-text-primary shadow-lg"
         >
-          <CheckCircle2 size={17} className="shrink-0 text-[#087E78]" />
+          <CheckCircle2 size={17} className="shrink-0 text-[#0A2C62]" />
           <span>{successMessage}</span>
           <button
             onClick={() => setSuccessMessage("")}
@@ -310,30 +312,28 @@ function Timetable() {
         </div>
       )}
 
-      {/* Header */}
-      <header className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-text-muted">
-            <CalendarDays size={14} className="text-[#087E78]" />
-            <span>Today is {today}</span>
-            <span>•</span>
-            <span>{timetables.length} weekly tasks</span>
+      {/* Editorial page header */}
+      <header className="relative overflow-hidden rounded-2xl bg-[#0A2C62] px-5 py-6 text-white shadow-lg sm:px-8 sm:py-8">
+        <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border-[36px] border-white/5" />
+        <div className="pointer-events-none absolute -bottom-24 right-28 h-48 w-48 rounded-full bg-[#F28C18]/10 blur-2xl" />
+        <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+          <div className="max-w-2xl">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-white/85">
+              <CalendarDays size={13} />
+              <span>{today} · Your weekly overview</span>
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Daily Routine</h1>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100/80">
+              Make space for what matters. Plan your classes, personal tasks and daily commitments in one clear schedule.
+            </p>
           </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
-            Daily Routine
-          </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Organize your home tasks, chores, and personal time throughout the day.
-          </p>
+          <button
+            onClick={openAddForm}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#F28C18] px-4 py-3 text-sm font-bold text-[#0A2C62] shadow-sm transition hover:bg-[#FDA23A] active:scale-[0.98]"
+          >
+            <Plus size={17} /> Add to routine
+          </button>
         </div>
-
-        <button
-          onClick={openAddForm}
-          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#087E78] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#076B66] active:scale-[0.98]"
-        >
-          <Plus size={17} />
-          Add Task
-        </button>
       </header>
 
       {/* Page Error */}
@@ -343,280 +343,142 @@ function Timetable() {
             <AlertCircle size={16} className="shrink-0" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError("")} aria-label="Dismiss error">
-            <X size={16} />
-          </button>
+          <button onClick={() => setError("")} aria-label="Dismiss error"><X size={16} /></button>
         </div>
       )}
 
-      {/* Day Selector */}
-      <section aria-label="Day selector" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-text-primary">
-              Choose a Day
-            </h2>
-            {selectedDay !== today && (
-              <button
-                onClick={() => setSelectedDay(today)}
-                className="rounded-lg px-2 py-0.5 text-xs font-medium text-[#087E78] transition hover:bg-[#087E78]/10"
-              >
-                Back to today
-              </button>
-            )}
+      {/* At-a-glance summary */}
+      <section aria-label="Weekly routine summary" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">This week</span>
+            <span className="rounded-lg bg-[#EEF3FB] p-2 text-[#0A2C62] dark:bg-[#172D50] dark:text-[#8AB0F2]"><CalendarDays size={17} /></span>
           </div>
+          <div className="mt-3 text-2xl font-bold tracking-tight text-text-primary">{timetables.length}</div>
+          <p className="mt-0.5 text-xs text-text-muted">Scheduled activities</p>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">Selected day</span>
+            <span className="rounded-lg bg-[#FFEDD5] p-2 text-[#B45309] dark:bg-[#493019] dark:text-[#FDA23A]"><CheckCircle2 size={17} /></span>
+          </div>
+          <div className="mt-3 text-2xl font-bold tracking-tight text-text-primary">{countsByDay[selectedDay] || 0}</div>
+          <p className="mt-0.5 text-xs text-text-muted">Activities on {selectedDay}</p>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-4 shadow-sm">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">Planned time</span>
+            <span className="rounded-lg bg-[#EEF3FB] p-2 text-[#0A2C62] dark:bg-[#172D50] dark:text-[#8AB0F2]"><Sun size={17} /></span>
+          </div>
+          <div className="mt-3 text-2xl font-bold tracking-tight text-text-primary">{selectedDayHours}</div>
+          <p className="mt-0.5 text-xs text-text-muted">Total scheduled duration</p>
+        </div>
+      </section>
 
+      {/* Week navigation */}
+      <section aria-label="Week navigation" className="rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#B45309]">Your calendar</p>
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-text-primary">Plan your week</h2>
+          </div>
           <div className="flex items-center gap-1">
-            <button
-              onClick={() => changeDay(-1)}
-              aria-label="Previous day"
-              className="rounded-lg border border-border bg-surface p-1.5 text-text-secondary transition hover:bg-surface-secondary hover:text-text-primary"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              onClick={() => changeDay(1)}
-              aria-label="Next day"
-              className="rounded-lg border border-border bg-surface p-1.5 text-text-secondary transition hover:bg-surface-secondary hover:text-text-primary"
-            >
-              <ChevronRight size={16} />
-            </button>
+            <button onClick={() => changeDay(-1)} aria-label="Previous day" className="rounded-lg border border-border p-2 text-text-secondary transition hover:bg-surface-secondary hover:text-text-primary"><ChevronLeft size={17} /></button>
+            <button onClick={() => changeDay(1)} aria-label="Next day" className="rounded-lg border border-border p-2 text-text-secondary transition hover:bg-surface-secondary hover:text-text-primary"><ChevronRight size={17} /></button>
           </div>
         </div>
-
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
           {days.map((day) => {
             const count = countsByDay[day] || 0;
             const active = selectedDay === day;
             const isToday = today === day;
-
             return (
-              <button
-                key={day}
-                onClick={() => setSelectedDay(day)}
-                aria-pressed={active}
-                className={`flex flex-col justify-between rounded-xl border px-3.5 py-3 text-left transition ${
-                  active
-                    ? "border-[#087E78] bg-[#087E78] text-white shadow-sm"
-                    : "border-border bg-surface text-text-primary hover:border-[#087E78]/40 hover:bg-surface-secondary"
-                }`}
-              >
+              <button key={day} onClick={() => setSelectedDay(day)} aria-pressed={active}
+                className={`relative flex min-h-[88px] flex-col justify-between overflow-hidden rounded-lg border p-3 text-left transition ${active ? "border-[#0A2C62] bg-[#0A2C62] text-white shadow-md" : "border-border bg-surface-secondary/50 text-text-primary hover:border-[#2A5AA8]/50 hover:bg-surface-secondary"}`}>
+                {active && <span className="absolute inset-x-0 top-0 h-1 bg-[#F28C18]" />}
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-sm font-semibold">{day.slice(0, 3)}</span>
-                  {isToday && (
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        active ? "bg-white" : "bg-[#087E78]"
-                      }`}
-                      title="Today"
-                    />
-                  )}
+                  <span className={`text-sm font-bold ${active ? "text-white" : "text-text-primary"}`}>{day.slice(0, 3)}</span>
+                  {isToday && <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${active ? "bg-white/15 text-[#FDA23A]" : "bg-[#FFEDD5] text-[#B45309] dark:bg-[#493019] dark:text-[#FDA23A]"}`}>Today</span>}
                 </div>
-                <span
-                  className={`mt-1.5 text-xs ${
-                    active ? "text-white/80" : "text-text-muted"
-                  }`}
-                >
-                  {count === 0
-                    ? "Free day"
-                    : `${count} ${count === 1 ? "task" : "tasks"}`}
-                </span>
+                <div>
+                  <span className={`block text-xl font-bold tabular-nums ${active ? "text-white" : "text-text-primary"}`}>{count}</span>
+                  <span className={`text-[11px] ${active ? "text-white/70" : "text-text-muted"}`}>{count === 1 ? "activity" : "activities"}</span>
+                </div>
               </button>
             );
           })}
         </div>
       </section>
 
-      {/* Day Timeline */}
-      <section className="rounded-2xl border border-border bg-surface">
-        <div className="flex flex-col justify-between gap-3 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:px-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold text-text-primary">
-              {selectedDay}'s Plan
-            </h2>
-            {selectedDay === today && (
-              <span className="rounded-md bg-[#087E78]/10 px-2 py-0.5 text-[11px] font-semibold text-[#087E78] dark:text-[#5EEAD4]">
-                Today
-              </span>
-            )}
-            <span className="text-xs text-text-muted">
-              • {filteredTasks.length}{" "}
-              {filteredTasks.length === 1 ? "task" : "tasks"}
-              {filteredTasks.length > 0 && ` • ${selectedDayHours} planned`}
-            </span>
+      {/* Schedule workspace */}
+      <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+        <div className="flex flex-col gap-4 border-b border-border bg-surface-secondary/40 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-bold tracking-tight text-text-primary">{selectedDay}'s schedule</h2>
+              {selectedDay === today && <span className="rounded-full bg-[#FFEDD5] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#B45309] dark:bg-[#493019] dark:text-[#FDA23A]">Today</span>}
+            </div>
+            <p className="mt-1 text-xs text-text-muted">{filteredTasks.length} {filteredTasks.length === 1 ? "activity" : "activities"} · {selectedDayHours} planned</p>
           </div>
-
-          <div className="relative w-full sm:w-64">
-            <Search
-              size={15}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-            />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search tasks, place, notes..."
-              className="w-full rounded-xl border border-border bg-surface-secondary py-2 pl-9 pr-8 text-xs text-text-primary outline-none transition placeholder:text-text-muted focus:border-[#087E78] focus:bg-surface"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch("")}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"
-              >
-                <X size={14} />
-              </button>
-            )}
+          <div className="relative w-full sm:max-w-xs">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find an activity..."
+              className="w-full rounded-lg border border-border bg-surface py-2.5 pl-9 pr-8 text-xs text-text-primary outline-none transition placeholder:text-text-muted focus:border-[#2A5AA8] focus:ring-4 focus:ring-[#2A5AA8]/10" />
+            {search && <button onClick={() => setSearch("")} aria-label="Clear search" className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"><X size={14} /></button>}
           </div>
         </div>
 
         {filteredTasks.length === 0 ? (
-          <div className="px-6 py-14 text-center">
-            <p className="text-sm font-medium text-text-primary">
-              {search.trim()
-                ? `No tasks matching "${search.trim()}"`
-                : `Nothing planned for ${selectedDay}`}
-            </p>
-            <p className="mt-1 text-xs text-text-muted">
-              {search.trim()
-                ? "Try another word or clear the filter."
-                : "Add chores, meals, exercise, or personal time to organize your day."}
-            </p>
-            <button
-              onClick={search.trim() ? () => setSearch("") : openAddForm}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-secondary px-3.5 py-2 text-xs font-semibold text-text-primary transition hover:border-[#087E78]/50 hover:text-[#087E78]"
-            >
-              {search.trim() ? (
-                "Clear filter"
-              ) : (
-                <>
-                  <Plus size={14} /> Add task for {selectedDay}
-                </>
-              )}
+          <div className="px-6 py-16 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EEF3FB] text-[#0A2C62] dark:bg-[#172D50] dark:text-[#8AB0F2]"><CalendarDays size={24} /></div>
+            <p className="mt-4 text-base font-bold text-text-primary">{search.trim() ? `No activities found` : `A clear day ahead`}</p>
+            <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-text-muted">{search.trim() ? `Nothing matches “${search.trim()}”. Try a different search.` : `There is nothing planned for ${selectedDay}. Add an activity to give your day some structure.`}</p>
+            <button onClick={search.trim() ? () => setSearch("") : openAddForm} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#0A2C62] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#123C7C]">
+              {search.trim() ? "Clear search" : <><Plus size={14} /> Add activity</>}
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="space-y-7 px-4 py-5 sm:px-6 sm:py-6">
             {groupedTasks.map(([period, items]) => {
               const { label, icon: PeriodIcon, hint } = periodMeta[period];
-
               return (
-                <div key={period} className="py-2">
-                  {/* Time-of-day header */}
-                  <div className="flex items-center gap-2 px-4 py-2 sm:px-6">
-                    <PeriodIcon size={14} className="text-[#087E78]" />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
-                      {label}
-                    </span>
-                    <span className="text-[11px] text-text-muted">
-                      ({hint})
-                    </span>
+                <div key={period}>
+                  <div className="mb-3 flex items-center gap-3">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#EEF3FB] text-[#0A2C62] dark:bg-[#172D50] dark:text-[#8AB0F2]"><PeriodIcon size={17} /></span>
+                    <div><h3 className="text-sm font-bold text-text-primary">{label}</h3><p className="text-[11px] text-text-muted">{hint}</p></div>
+                    <span className="ml-auto rounded-full border border-border px-2.5 py-1 text-[10px] font-semibold text-text-muted">{items.length} {items.length === 1 ? "item" : "items"}</span>
                   </div>
-
-                  <div className="divide-y divide-border/60">
+                  <div className="space-y-2 border-l-2 border-[#D6E2F5] pl-3 dark:border-[#223457] sm:ml-4 sm:pl-5">
                     {items.map((item) => {
-                      const accent = item.color || "#087E78";
-                      const duration = getDurationLabel(
-                        item.startTime,
-                        item.endTime
-                      );
+                      const accent = item.color || "#0A2C62";
+                      const duration = getDurationLabel(item.startTime, item.endTime);
                       const startMins = toMinutes(item.startTime);
                       const endMins = toMinutes(item.endTime);
-                      const isOngoing =
-                        selectedDay === today &&
-                        startMins !== null &&
-                        endMins !== null &&
-                        nowMinutes >= startMins &&
-                        nowMinutes < endMins;
+                      const isOngoing = selectedDay === today && startMins !== null && endMins !== null && nowMinutes >= startMins && nowMinutes < endMins;
                       const isNext = item._id === nextTaskId;
-
                       return (
-                        <article
-                          key={item._id}
-                          className="group flex flex-col gap-3 px-4 py-3.5 transition hover:bg-surface-secondary/50 sm:flex-row sm:items-center sm:gap-6 sm:px-6"
-                        >
-                          {/* Time Column */}
-                          <div className="flex shrink-0 items-baseline justify-between gap-2 sm:w-32 sm:flex-col sm:justify-center">
-                            <div className="text-sm font-semibold tabular-nums text-text-primary">
-                              {formatTime(item.startTime)}
+                        <article key={item._id} className="group relative rounded-xl border border-border bg-surface p-4 transition hover:border-[#2A5AA8]/40 hover:shadow-md sm:p-5">
+                          <span className="absolute -left-[21px] top-6 h-3 w-3 rounded-full border-[3px] border-surface shadow-sm sm:-left-[27px]" style={{ backgroundColor: accent }} />
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                            <div className="flex shrink-0 items-center gap-3 sm:w-36 sm:border-r sm:border-border sm:pr-4">
+                              <div className="min-w-0"><p className="text-sm font-bold tabular-nums text-text-primary">{formatTime(item.startTime)}</p><p className="mt-0.5 text-[11px] tabular-nums text-text-muted">Until {formatTime(item.endTime)}</p></div>
+                              {duration && <span className="rounded-md bg-surface-secondary px-2 py-1 text-[10px] font-semibold text-text-muted">{duration}</span>}
                             </div>
-                            <div className="flex items-center gap-1.5 text-xs tabular-nums text-text-muted">
-                              <span>{formatTime(item.endTime)}</span>
-                              {duration && (
-                                <>
-                                  <span>•</span>
-                                  <span>{duration}</span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-
-                          {/* Task Details */}
-                          <div className="relative flex min-w-0 flex-1 items-start gap-3.5">
-                            <span
-                              className="mt-1.5 h-3 w-3 shrink-0 rounded-full"
-                              style={{ backgroundColor: accent }}
-                            />
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="truncate text-sm font-semibold text-text-primary sm:text-base">
-                                  {item.subject}
-                                </h3>
-                                {isOngoing && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                                    Doing now
-                                  </span>
-                                )}
-                                {!isOngoing && isNext && (
-                                  <span className="rounded-full bg-[#087E78]/10 px-2 py-0.5 text-[11px] font-semibold text-[#087E78] dark:text-[#5EEAD4]">
-                                    Up next
-                                  </span>
-                                )}
+                                <h4 className="text-sm font-bold text-text-primary sm:text-base">{item.subject}</h4>
+                                {isOngoing && <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />In progress</span>}
+                                {!isOngoing && isNext && <span className="rounded-full bg-[#FFEDD5] px-2.5 py-1 text-[10px] font-bold text-[#B45309] dark:bg-[#493019] dark:text-[#FDA23A]">Up next</span>}
                               </div>
-
-                              {(item.room || item.teacher) && (
-                                <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-secondary">
-                                  {item.room && (
-                                    <span className="inline-flex items-center gap-1.5">
-                                      <MapPin
-                                        size={13}
-                                        className="text-text-muted"
-                                      />
-                                      {item.room}
-                                    </span>
-                                  )}
-                                  {item.teacher && (
-                                    <span className="inline-flex items-center gap-1.5">
-                                      <StickyNote
-                                        size={13}
-                                        className="text-text-muted"
-                                      />
-                                      {item.teacher}
-                                    </span>
-                                  )}
-                                </div>
-                              )}
+                              {(item.room || item.teacher) && <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-text-secondary">
+                                {item.room && <span className="inline-flex items-center gap-1.5"><MapPin size={13} className="text-text-muted" />{item.room}</span>}
+                                {item.teacher && <span className="inline-flex items-center gap-1.5"><StickyNote size={13} className="text-text-muted" />{item.teacher}</span>}
+                              </div>}
                             </div>
-                          </div>
-
-                          {/* Actions */}
-                          <div className="flex shrink-0 items-center justify-end gap-1 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                            <button
-                              onClick={() => openEditForm(item)}
-                              title="Edit task"
-                              aria-label={`Edit ${item.subject}`}
-                              className="rounded-lg p-2 text-text-muted transition hover:bg-surface-secondary hover:text-text-primary"
-                            >
-                              <Pencil size={15} />
-                            </button>
-                            <button
-                              onClick={() => setDeleteTarget(item)}
-                              title="Delete task"
-                              aria-label={`Delete ${item.subject}`}
-                              className="rounded-lg p-2 text-text-muted transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
-                            >
-                              <Trash2 size={15} />
-                            </button>
+                            <div className="flex shrink-0 items-center justify-end gap-1 border-t border-border pt-2 sm:border-0 sm:pt-0 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                              <button onClick={() => openEditForm(item)} title="Edit activity" aria-label={`Edit ${item.subject}`} className="rounded-lg p-2 text-text-muted transition hover:bg-[#EEF3FB] hover:text-[#0A2C62] dark:hover:bg-[#172D50] dark:hover:text-[#8AB0F2]"><Pencil size={15} /></button>
+                              <button onClick={() => setDeleteTarget(item)} title="Delete activity" aria-label={`Delete ${item.subject}`} className="rounded-lg p-2 text-text-muted transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"><Trash2 size={15} /></button>
+                            </div>
                           </div>
                         </article>
                       );
@@ -640,7 +502,7 @@ function Timetable() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="routine-modal-title"
-            className="my-auto w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-xl"
+            className="my-auto w-full max-w-lg rounded-xl border border-border bg-surface p-6 shadow-xl"
           >
             <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
               <div>
@@ -801,7 +663,7 @@ function Timetable() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-[#087E78] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#076B66] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-xl bg-[#0A2C62] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#123C7C] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {saving
                     ? "Saving..."
@@ -825,7 +687,7 @@ function Timetable() {
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6 shadow-xl"
+            className="w-full max-w-sm rounded-xl border border-border bg-surface p-6 shadow-xl"
           >
             <h3 className="text-base font-bold text-text-primary">
               Remove "{deleteTarget.subject}"?
