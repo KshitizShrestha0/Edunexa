@@ -109,6 +109,89 @@ function RingProgress({ percent }) {
   );
 }
 
+function ExamPageSkeleton() {
+  return (
+    <div className="mx-auto w-full min-w-0 max-w-[1500px] space-y-5 pb-6 sm:space-y-6 animate-pulse">
+      {/* Header skeleton */}
+      <div className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="min-w-0 flex-1 space-y-3">
+          <div className="h-3 w-28 rounded bg-page" />
+          <div className="h-8 w-36 rounded-lg bg-page sm:h-9" />
+          <div className="h-3 w-64 max-w-full rounded bg-page" />
+        </div>
+        <div className="h-11 w-full rounded-lg bg-page sm:w-32" />
+      </div>
+
+      {/* Summary cards skeleton */}
+      <div className="grid min-w-0 grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 sm:gap-4">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <div key={index} className="min-w-0 rounded-xl border border-border bg-surface p-4 sm:p-5">
+            <div className="h-3 w-28 rounded bg-page" />
+            <div className="mt-5 flex items-center justify-between gap-4">
+              <div className="space-y-3">
+                <div className="h-9 w-20 rounded bg-page" />
+                <div className="h-3 w-24 rounded bg-page" />
+                <div className="h-6 w-28 rounded-full bg-page" />
+              </div>
+              {index === 0 && <div className="h-[104px] w-[104px] shrink-0 rounded-full border-[11px] border-page" />}
+              {index !== 0 && <div className="h-12 w-12 rounded-xl bg-page" />}
+            </div>
+            <div className="mt-5 h-16 rounded-xl bg-page" />
+          </div>
+        ))}
+      </div>
+
+      {/* Chart skeletons */}
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[1.2fr_1fr]">
+        {[0, 1].map((item) => (
+          <section key={item} className="min-w-0 rounded-xl border border-border bg-surface p-5">
+            <div className="h-4 w-32 rounded bg-page" />
+            <div className="mt-2 h-3 w-48 max-w-full rounded bg-page" />
+            <div className="mt-6 h-56 rounded-lg bg-page sm:h-64" />
+          </section>
+        ))}
+      </div>
+
+      {/* Exam list skeleton */}
+      <section className="overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="space-y-4 border-b border-border p-4 sm:p-5">
+          <div className="h-4 w-28 rounded bg-page" />
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="h-11 w-full rounded-xl bg-page md:max-w-sm" />
+            <div className="h-10 w-full rounded-xl bg-page sm:w-64" />
+          </div>
+        </div>
+        <div className="hidden md:block">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div key={index} className="grid grid-cols-[1.4fr_1fr_1fr_1fr_1fr] gap-5 border-b border-border px-5 py-5 last:border-0">
+              <div className="h-4 rounded bg-page" />
+              <div className="h-4 rounded bg-page" />
+              <div className="h-4 rounded bg-page" />
+              <div className="h-4 rounded bg-page" />
+              <div className="h-4 rounded bg-page" />
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-3 p-3 md:hidden">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="rounded-lg border border-border p-4">
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 shrink-0 rounded-full bg-page" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-4 w-2/3 rounded bg-page" />
+                  <div className="h-3 w-1/3 rounded bg-page" />
+                </div>
+              </div>
+              <div className="mt-4 h-3 w-1/2 rounded bg-page" />
+              <div className="mt-3 h-9 rounded-lg bg-page" />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function Exams() {
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -142,6 +225,12 @@ function Exams() {
   useEffect(() => {
     loadExams();
   }, []);
+
+  // Show the page skeleton only on the initial load. During refreshes,
+  // keep the current content visible to avoid unnecessary layout flicker.
+  if (loading && exams.length === 0) {
+    return <ExamPageSkeleton />;
+  }
 
   const openCreateModal = () => {
     setEditingExam(null);
@@ -852,8 +941,17 @@ function Exams() {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-14">
-            <div className="h-9 w-9 animate-spin rounded-full border-4 border-border border-t-ai" />
+          <div className="space-y-3 p-4 sm:p-5 animate-pulse">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div key={index} className="flex items-center gap-4 rounded-xl border border-border p-4">
+                <div className="h-11 w-11 shrink-0 rounded-full bg-page" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="h-3 w-1/3 rounded bg-page" />
+                  <div className="h-3 w-1/2 rounded bg-page" />
+                </div>
+                <div className="hidden h-8 w-20 rounded-lg bg-page sm:block" />
+              </div>
+            ))}
           </div>
         ) : error ? (
           <div className="py-10 text-center">
