@@ -45,10 +45,10 @@ const monthLabels = [
 ];
 
 const cardClass =
-  "min-w-0 rounded-2xl border border-border bg-surface shadow-sm";
+  "min-w-0 rounded-xl border border-border bg-surface shadow-none";
 
 const softCardClass =
-  "min-w-0 rounded-2xl border border-border bg-gradient-to-br from-ai-light/60 to-surface shadow-sm";
+  "min-w-0 rounded-xl border border-border bg-surface shadow-none";
 
 const pillTooltip = (renderText) => ({ active, payload }) => {
   if (!active || !payload?.length) return null;
@@ -73,8 +73,8 @@ function RingProgress({ percent }) {
       <svg width={size} height={size} className="-rotate-90">
         <defs>
           <linearGradient id="examRing" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#14B8A6" />
-            <stop offset="100%" stopColor="#087E78" />
+            <stop offset="0%" stopColor="#F28C18" />
+            <stop offset="100%" stopColor="#2A5AA8" />
           </linearGradient>
         </defs>
 
@@ -83,7 +83,7 @@ function RingProgress({ percent }) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#D9F2EE"
+          stroke="#D6E2F5"
           strokeWidth={stroke}
           opacity={0.7}
         />
@@ -421,19 +421,20 @@ function Exams() {
   const maxSubjectTotal = Math.max(...topSubjects.map((item) => item.total), 1);
 
   const inputClass =
-    "w-full min-w-0 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-primary outline-none transition focus:border-ai focus:ring-2 focus:ring-ai/10";
+    "w-full min-w-0 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-text-primary outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/10";
 
   const statusStyle = (status) =>
     status === "completed"
       ? "bg-success-light text-success"
-      : "bg-ai-light text-ai";
+      : "bg-navy-50 text-primary";
 
   return (
-    <div className="w-full min-w-0 space-y-5 sm:space-y-6">
+    <div className="mx-auto w-full min-w-0 max-w-[1500px] space-y-5 pb-6 sm:space-y-6">
       {/* Header */}
-      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-text-primary sm:text-3xl">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Academic planner</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-text-primary sm:text-3xl">
             Exams
           </h1>
 
@@ -448,7 +449,7 @@ function Exams() {
 
         <button
           onClick={openCreateModal}
-          className="flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-ai px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ai sm:w-auto"
+          className="flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto"
         >
           <Plus size={18} />
           Add Exam
@@ -456,9 +457,9 @@ function Exams() {
       </div>
 
       {/* Top cards */}
-      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid min-w-0 grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3 sm:gap-4">
         {/* Completion */}
-        <div className={`${softCardClass} p-5`}>
+        <div className={`${softCardClass} p-4 sm:p-5`}>
           <p className="text-xs font-medium text-text-secondary">
             Completion rate
           </p>
@@ -481,7 +482,7 @@ function Exams() {
           </div>
 
           <div className="mt-4 flex items-center gap-3 rounded-xl bg-surface/80 p-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ai text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
               <GraduationCap size={17} />
             </span>
 
@@ -493,13 +494,13 @@ function Exams() {
         </div>
 
         {/* Upcoming exams */}
-        <div className={`${softCardClass} p-5`}>
+        <div className={`${softCardClass} p-4 sm:p-5`}>
           <div className="flex items-start justify-between gap-3">
             <p className="text-xs font-medium text-text-secondary">
               Upcoming exams
             </p>
 
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ai-light text-ai">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-50 text-primary">
               <CalendarDays size={16} />
             </span>
           </div>
@@ -521,7 +522,7 @@ function Exams() {
                 className="w-1.5 rounded-full"
                 style={{
                   height: `${count > 0 ? 25 + (count / maxWeek) * 75 : 14}%`,
-                  backgroundColor: count > 0 ? "#087E78" : "#D9F2EE",
+                  backgroundColor: count > 0 ? "#2A5AA8" : "#D6E2F5",
                 }}
               />
             ))}
@@ -533,7 +534,7 @@ function Exams() {
         </div>
 
         {/* Total exams */}
-        <div className={`${softCardClass} p-5`}>
+        <div className={`${softCardClass} p-4 sm:p-5`}>
           <div className="flex items-start justify-between gap-3">
             <p className="text-xs font-medium text-text-secondary">
               Total exams
@@ -549,7 +550,7 @@ function Exams() {
               {exams.length}
             </p>
 
-            <span className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-ai">
+            <span className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-primary">
               <Layers size={12} />
               {subjectStats.length} subject
               {subjectStats.length !== 1 ? "s" : ""}
@@ -567,10 +568,10 @@ function Exams() {
                   }%`,
                   backgroundColor:
                     total > 0 && index === peakMonthIndex
-                      ? "#075E59"
+                      ? "#123C7C"
                       : total > 0
-                      ? "#14B8A6"
-                      : "#D9F2EE",
+                      ? "#F28C18"
+                      : "#D6E2F5",
                 }}
               />
             ))}
@@ -583,7 +584,7 @@ function Exams() {
       </div>
 
       {/* Charts */}
-      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[1.2fr_1fr]">
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[1.2fr_1fr]">
         {/* Exam timeline */}
         <section className={`${cardClass} p-5`}>
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -598,7 +599,7 @@ function Exams() {
               <select
                 value={chartYear}
                 onChange={(e) => setChartYear(Number(e.target.value))}
-                className="appearance-none rounded-lg border border-border bg-surface py-2 pl-3 pr-8 text-xs font-semibold text-text-primary outline-none focus:border-ai"
+                className="appearance-none rounded-lg border border-border bg-surface py-2 pl-3 pr-8 text-xs font-semibold text-text-primary outline-none focus:border-primary"
               >
                 {years.map((year) => (
                   <option key={year} value={year}>
@@ -616,7 +617,7 @@ function Exams() {
 
           <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-text-secondary">
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full border-2 border-ai bg-surface" />
+              <span className="h-2.5 w-2.5 rounded-full border-2 border-primary bg-surface" />
               Upcoming exams
             </span>
 
@@ -634,8 +635,8 @@ function Exams() {
               >
                 <defs>
                   <linearGradient id="examArea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#087E78" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="#087E78" stopOpacity={0} />
+                    <stop offset="0%" stopColor="#2A5AA8" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="#2A5AA8" stopOpacity={0} />
                   </linearGradient>
                 </defs>
 
@@ -670,7 +671,7 @@ function Exams() {
 
                 <Bar
                   dataKey="completed"
-                  fill="#CCFBF1"
+                  fill="#D6E2F5"
                   radius={[6, 6, 0, 0]}
                   maxBarSize={22}
                 />
@@ -678,13 +679,13 @@ function Exams() {
                 <Area
                   type="monotone"
                   dataKey="upcoming"
-                  stroke="#087E78"
+                  stroke="#2A5AA8"
                   strokeWidth={2.5}
                   fill="url(#examArea)"
                   dot={{
                     r: 3,
                     fill: "#FFFFFF",
-                    stroke: "#087E78",
+                    stroke: "#2A5AA8",
                     strokeWidth: 2,
                   }}
                   activeDot={{ r: 5 }}
@@ -705,19 +706,19 @@ function Exams() {
 
           <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-text-secondary">
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-ai" />
+              <span className="h-2.5 w-2.5 rounded-full bg-primary" />
               Upcoming
             </span>
 
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-teal-400" />
+              <span className="h-2.5 w-2.5 rounded-full bg-orange-400" />
               Completed
             </span>
           </div>
 
           {topSubjects.length === 0 ? (
             <div className="flex h-52 flex-col items-center justify-center text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-ai-light text-ai">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-navy-50 text-primary">
                 <BookOpen size={22} />
               </div>
 
@@ -748,7 +749,7 @@ function Exams() {
                     >
                       {item.upcoming > 0 && (
                         <span
-                          className="h-full rounded-full bg-ai"
+                          className="h-full rounded-full bg-primary"
                           style={{
                             flexGrow: item.upcoming,
                             flexBasis: 0,
@@ -758,7 +759,7 @@ function Exams() {
 
                       {item.completed > 0 && (
                         <span
-                          className="h-full rounded-full bg-teal-400"
+                          className="h-full rounded-full bg-orange-400"
                           style={{
                             flexGrow: item.completed,
                             flexBasis: 0,
@@ -807,7 +808,7 @@ function Exams() {
               <button
                 onClick={loadExams}
                 disabled={loading}
-                className="rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-page hover:text-ai disabled:opacity-50"
+                className="rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-page hover:text-primary disabled:opacity-50"
                 title="Refresh exams"
               >
                 <RefreshCw
@@ -839,8 +840,8 @@ function Exams() {
                   onClick={() => setFilter(item)}
                   className={`rounded-xl px-3 py-2.5 text-xs font-semibold capitalize transition sm:px-4 ${
                     filter === item
-                      ? "bg-ai text-white"
-                      : "border border-border bg-page text-text-secondary hover:bg-ai-light hover:text-ai"
+                      ? "bg-primary text-white"
+                      : "border border-border bg-page text-text-secondary hover:bg-navy-50 hover:text-primary"
                   }`}
                 >
                   {item}
@@ -865,14 +866,14 @@ function Exams() {
             </p>
             <button
               onClick={loadExams}
-              className="mt-3 text-sm font-semibold text-ai hover:underline"
+              className="mt-3 text-sm font-semibold text-primary hover:underline"
             >
               Try again
             </button>
           </div>
         ) : filteredExams.length === 0 ? (
           <div className="py-12 text-center sm:py-14">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-ai-light text-ai">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-navy-50 text-primary">
               <CalendarDays size={27} />
             </div>
 
@@ -889,7 +890,7 @@ function Exams() {
             {!search && filter === "all" && (
               <button
                 onClick={openCreateModal}
-                className="mt-5 rounded-xl bg-ai px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+                className="mt-5 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
               >
                 Add Your First Exam
               </button>
@@ -908,7 +909,7 @@ function Exams() {
                         checked={allSelected}
                         onChange={toggleSelectAll}
                         aria-label="Select all exams"
-                        className="h-4 w-4 cursor-pointer rounded accent-[#087E78]"
+                        className="h-4 w-4 cursor-pointer rounded accent-[#2A5AA8]"
                       />
                     </th>
 
@@ -938,7 +939,7 @@ function Exams() {
                     <tr
                       key={exam._id}
                       className={`transition hover:bg-page/60 ${
-                        selectedIds.includes(exam._id) ? "bg-ai-light/30" : ""
+                        selectedIds.includes(exam._id) ? "bg-navy-50/30" : ""
                       }`}
                     >
                       <td className="px-4 py-3.5">
@@ -947,13 +948,13 @@ function Exams() {
                           checked={selectedIds.includes(exam._id)}
                           onChange={() => toggleSelect(exam._id)}
                           aria-label={`Select ${exam.title}`}
-                          className="h-4 w-4 cursor-pointer rounded accent-[#087E78]"
+                          className="h-4 w-4 cursor-pointer rounded accent-[#2A5AA8]"
                         />
                       </td>
 
                       <td className="px-3 py-3.5">
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-full bg-ai-light text-ai">
+                          <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-full bg-navy-50 text-primary">
                             <span className="text-[9px] font-semibold uppercase leading-none">
                               {exam.examDate
                                 ? new Date(exam.examDate).toLocaleDateString(
@@ -973,7 +974,7 @@ function Exams() {
                             <p className="max-w-[220px] truncate text-sm font-semibold text-text-primary">
                               {exam.title}
                             </p>
-                            <p className="mt-0.5 max-w-[220px] truncate text-xs font-medium text-ai">
+                            <p className="mt-0.5 max-w-[220px] truncate text-xs font-medium text-primary">
                               {exam.subject}
                             </p>
                             {exam.description && (
@@ -986,7 +987,7 @@ function Exams() {
                       </td>
 
                       <td className="px-3 py-3.5">
-                        <span className="whitespace-nowrap rounded-lg border border-ai/20 bg-ai-light px-2.5 py-1 text-xs font-semibold text-ai">
+                        <span className="whitespace-nowrap rounded-lg border border-primary/20 bg-navy-50 px-2.5 py-1 text-xs font-semibold text-primary">
                           {formatShortDate(exam.examDate)}
                         </span>
                       </td>
@@ -1017,7 +1018,7 @@ function Exams() {
                           onChange={(e) =>
                             updateStatus(exam, e.target.value)
                           }
-                          className={`cursor-pointer rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold capitalize outline-none transition focus:border-ai ${statusStyle(
+                          className={`cursor-pointer rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold capitalize outline-none transition focus:border-primary ${statusStyle(
                             exam.status || "upcoming"
                           )}`}
                         >
@@ -1038,7 +1039,7 @@ function Exams() {
 
                           <button
                             onClick={() => openEditModal(exam)}
-                            className="rounded-lg border border-border p-2 text-text-secondary transition hover:bg-ai-light hover:text-ai"
+                            className="rounded-lg border border-border p-2 text-text-secondary transition hover:bg-navy-50 hover:text-primary"
                             title="Edit exam"
                           >
                             <Pencil size={15} />
@@ -1052,15 +1053,15 @@ function Exams() {
             </div>
 
             {/* Mobile cards */}
-            <div className="grid min-w-0 grid-cols-1 gap-3 p-4 md:hidden">
+            <div className="grid min-w-0 grid-cols-1 gap-3 p-3 sm:p-4 md:hidden">
               {filteredExams.map((exam) => (
                 <div
                   key={exam._id}
-                  className="min-w-0 rounded-xl border border-border p-4"
+                  className="min-w-0 rounded-lg border border-border p-3.5 sm:p-4"
                 >
                   <div className="flex min-w-0 items-start justify-between gap-3">
                     <div className="flex min-w-0 items-start gap-3">
-                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-full bg-ai-light text-ai">
+                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-full bg-navy-50 text-primary">
                         <span className="text-[10px] font-semibold uppercase">
                           {exam.examDate
                             ? new Date(exam.examDate).toLocaleDateString(
@@ -1080,7 +1081,7 @@ function Exams() {
                         <h3 className="break-words font-bold text-text-primary">
                           {exam.title}
                         </h3>
-                        <p className="mt-1 break-words text-sm font-medium text-ai">
+                        <p className="mt-1 break-words text-sm font-medium text-primary">
                           {exam.subject}
                         </p>
                       </div>
@@ -1135,7 +1136,7 @@ function Exams() {
                       onChange={(e) =>
                         updateStatus(exam, e.target.value)
                       }
-                      className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-xs text-text-primary outline-none transition focus:border-ai sm:w-auto"
+                      className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-xs text-text-primary outline-none transition focus:border-primary sm:w-auto"
                     >
                       <option value="upcoming">Upcoming</option>
                       <option value="completed">Completed</option>
@@ -1144,7 +1145,7 @@ function Exams() {
                     <div className="flex items-center gap-2 self-end sm:self-auto">
                       <button
                         onClick={() => openEditModal(exam)}
-                        className="rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-ai-light hover:text-ai"
+                        className="rounded-xl border border-border p-2.5 text-text-secondary transition hover:bg-navy-50 hover:text-primary"
                         title="Edit exam"
                       >
                         <Pencil size={16} />
@@ -1311,7 +1312,7 @@ function Exams() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="w-full rounded-xl bg-ai px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                  className="w-full rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                 >
                   {saving
                     ? "Saving..."
